@@ -128,8 +128,8 @@ interface LightingPreset {
 const LIGHTING_PRESETS: Record<LightingMode, LightingPreset> = {
   dusk: {
     sky: '#C7D6E8',
-    fogNear: 108,
-    fogFar: 215,
+    fogNear: 160,
+    fogFar: 320,
     exposure: 1.04,
     hemiSky: '#93C5FD',
     hemiGround: '#475569',
@@ -143,8 +143,8 @@ const LIGHTING_PRESETS: Record<LightingMode, LightingPreset> = {
   },
   day: {
     sky: '#DCE7F3',
-    fogNear: 112,
-    fogFar: 220,
+    fogNear: 160,
+    fogFar: 320,
     exposure: 1.02,
     hemiSky: '#EFF6FF',
     hemiGround: '#94A3B8',
@@ -158,8 +158,8 @@ const LIGHTING_PRESETS: Record<LightingMode, LightingPreset> = {
   },
   night: {
     sky: '#0F172A',
-    fogNear: 96,
-    fogFar: 205,
+    fogNear: 150,
+    fogFar: 310,
     exposure: 1.06,
     hemiSky: '#CBD5E1',
     hemiGround: '#1E293B',
@@ -278,7 +278,7 @@ export function FactoryScene() {
             toneMapping: THREE.ACESFilmicToneMapping,
             toneMappingExposure: preset.exposure,
           }}
-          camera={{ position: [32, 38, 72], fov: 42, near: 0.2, far: 300 }}
+          camera={{ position: [32, 38, 72], fov: 42, near: 0.2, far: 420 }}
           onCreated={({ gl }) => {
             glRef.current = gl;
             gl.info.autoReset = false;

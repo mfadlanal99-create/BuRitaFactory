@@ -22,6 +22,177 @@ interface TapeQuad {
   color: string;
 }
 
+interface JunctionPatch {
+  x: number;
+  z: number;
+  w: number;
+  d: number;
+}
+
+// Match getPedestrianLaneTexture() in sceneTextures.ts (W=512, H=256):
+// yellow outer stripe = 24px, dark gap = 4px, white inner curb hairline = 3px (31px total).
+const LANE_YELLOW_FRAC = 24 / 256;
+const LANE_CURB_FRAC = 32 / 256;
+const JUNCTION_EPS = 0.02;
+const JUNCTION_BLEED = 0.008;
+// Deterministic Y separation stack (zero z-fighting):
+// pedestrian alongZ (0.0205, -1/-1) < alongX (0.0215, -2/-1) < junctionPatches (0.0223, -2/-1)
+// < hazard (0.0225, -2/-1) < crosswalk (0.024, -3/-2) < evac_path (0.0255, -4/-2)
+const JUNCTION_PATCH_Y = 0.0223;
+const WALKWAY_SLATE_HEX = '#1E293B';
+
+let plainLaneTexCache: THREE.CanvasTexture | null = null;
+
+/** Plain bordered walkway texture matching getPedestrianLaneTexture() without icon/dashes for short stubs */
+function getPlainPedestrianLaneTexture(): THREE.CanvasTexture {
+  if (plainLaneTexCache) return plainLaneTexCache;
+  const W = 256;
+  const H = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = WALKWAY_SLATE_HEX;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = '#FACC15';
+  ctx.fillRect(0, 0, W, 24);
+  ctx.fillRect(0, H - 24, W, 24);
+
+  ctx.fillStyle = 'rgba(255,255,255,0.35)';
+  ctx.fillRect(0, 28, W, 3);
+  ctx.fillRect(0, H - 31, W, 3);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.anisotropy = 4;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.needsUpdate = true;
+  plainLaneTexCache = tex;
+  return tex;
+}
+
+/**
+ * Automatically compute seamless #1E293B interior patches for every L-corner, T-junction,
+ * +crossing, and flush-abutting perpendicular seam between pedestrian_lane segments.
+ * Outer yellow perimeter stripes stay continuous while inner cross-bars vanish completely.
+ */
+function computeJunctionPatches(items: FloorTapeDef[]): JunctionPatch[] {
+  const patches: JunctionPatch[] = [];
+
+  const pushRect = (x0: number, x1: number, z0: number, z1: number) => {
+    const w = x1 - x0;
+    const d = z1 - z0;
+    if (w <= 0.01 || d <= 0.01) return;
+    patches.push({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, w, d });
+  };
+
+  for (let i = 0; i < items.length; i++) {
+    for (let j = i + 1; j < items.length; j++) {
+      const a = items[i];
+      const b = items[j];
+      const aAlongZ = a.depth > a.width;
+      const bAlongZ = b.depth > b.width;
+      if (aAlongZ === bAlongZ) continue;
+
+      const v = aAlongZ ? a : b;
+      const h = aAlongZ ? b : a;
+
+      const vx0 = v.x - v.width / 2;
+      const vx1 = v.x + v.width / 2;
+      const vz0 = v.z - v.depth / 2;
+      const vz1 = v.z + v.depth / 2;
+
+      const hx0 = h.x - h.width / 2;
+      const hx1 = h.x + h.width / 2;
+      const hz0 = h.z - h.depth / 2;
+      const hz1 = h.z + h.depth / 2;
+
+      const ix0 = Math.max(vx0, hx0);
+      const ix1 = Math.min(vx1, hx1);
+      const iz0 = Math.max(vz0, hz0);
+      const iz1 = Math.min(vz1, hz1);
+      const ox = ix1 - ix0;
+      const oz = iz1 - iz0;
+
+      if (ox < -JUNCTION_EPS || oz < -JUNCTION_EPS) continue;
+      if (ox <= 0.05 && oz <= 0.05) continue;
+
+      const bV = v.width * LANE_YELLOW_FRAC;
+      const cV = v.width * LANE_CURB_FRAC;
+      const bH = h.depth * LANE_YELLOW_FRAC;
+      const cH = h.depth * LANE_CURB_FRAC;
+
+      if (ox <= JUNCTION_EPS && oz > 0.05) {
+        // Flush seam along X: h open end touches v's west or east yellow border
+        const touchingWest = Math.abs(hx1 - vx0) <= JUNCTION_EPS;
+        const px0 = touchingWest ? vx0 - JUNCTION_BLEED : vx1 - cV - 0.005;
+        const px1 = touchingWest ? vx0 + cV + 0.005 : vx1 + JUNCTION_BLEED;
+        pushRect(px0, px1, iz0 + bH, iz1 - bH);
+      } else if (oz <= JUNCTION_EPS && ox > 0.05) {
+        // Flush seam along Z: v open end touches h's north or south yellow border
+        const touchingNorth = Math.abs(vz1 - hz0) <= JUNCTION_EPS;
+        const pz0 = touchingNorth ? hz0 - JUNCTION_BLEED : hz1 - cH - 0.005;
+        const pz1 = touchingNorth ? hz0 + cH + 0.005 : hz1 + JUNCTION_BLEED;
+        pushRect(ix0 + bV, ix1 - bV, pz0, pz1);
+      } else {
+        // Overlapping L-corner, T-junction, or +crossing
+        const hExtWest = hx0 < vx0 - JUNCTION_EPS;
+        const hExtEast = hx1 > vx1 + JUNCTION_EPS;
+        const vExtNorth = vz0 < hz0 - JUNCTION_EPS;
+        const vExtSouth = vz1 > hz1 + JUNCTION_EPS;
+
+        const openCount =
+          (hExtWest ? 1 : 0) + (hExtEast ? 1 : 0) + (vExtNorth ? 1 : 0) + (vExtSouth ? 1 : 0);
+
+        if (openCount <= 2 && !(hExtWest && hExtEast) && !(vExtNorth && vExtSouth)) {
+          // Pure L-corner: single crisp interior patch keeping both outer perimeter yellow stripes
+          const lx0 = hExtWest
+            ? vx0 - JUNCTION_BLEED
+            : ix0 > vx0 + bV
+              ? ix0 - JUNCTION_BLEED
+              : vx0 + bV;
+          const lx1 = hExtEast
+            ? vx1 + JUNCTION_BLEED
+            : ix1 < vx1 - bV
+              ? ix1 + JUNCTION_BLEED
+              : vx1 - bV;
+          const lz0 = vExtNorth
+            ? hz0 - JUNCTION_BLEED
+            : iz0 > hz0 + bH
+              ? iz0 - JUNCTION_BLEED
+              : hz0 + bH;
+          const lz1 = vExtSouth
+            ? hz1 + JUNCTION_BLEED
+            : iz1 < hz1 - bH
+              ? iz1 + JUNCTION_BLEED
+              : hz1 - bH;
+          pushRect(lx0, lx1, lz0, lz1);
+        } else {
+          // T-junction or +crossing: non-overlapping cross decomposition preserving all 90° outer corners
+          const midX0 = ix0 > vx0 + bV ? ix0 - JUNCTION_BLEED : vx0 + bV;
+          const midX1 = ix1 < vx1 - bV ? ix1 + JUNCTION_BLEED : vx1 - bV;
+          const midZ0 = iz0 > hz0 + bH ? iz0 - JUNCTION_BLEED : hz0 + bH;
+          const midZ1 = iz1 < hz1 - bH ? iz1 + JUNCTION_BLEED : hz1 - bH;
+
+          // Center + horizontal opening wings (clears v's inner yellow borders across h's opening)
+          const hBarX0 = hExtWest ? vx0 - JUNCTION_BLEED : midX0;
+          const hBarX1 = hExtEast ? vx1 + JUNCTION_BLEED : midX1;
+          pushRect(hBarX0, hBarX1, midZ0, midZ1);
+
+          // North / South wings (clears h's inner yellow borders inside v's open interior)
+          if (vExtNorth) pushRect(midX0, midX1, hz0 - JUNCTION_BLEED, midZ0);
+          if (vExtSouth) pushRect(midX0, midX1, midZ1, hz1 + JUNCTION_BLEED);
+        }
+      }
+    }
+  }
+
+  return patches;
+}
+
 function HazardTapeStrip({ item }: { item: FloorTapeDef }) {
   const hazardTex = useMemo(
     () =>
@@ -71,10 +242,14 @@ function PedestrianLaneStrip({ item }: { item: FloorTapeDef }) {
   // Deterministic Y separation for 90° L-corners & T-junctions (zero z-fighting)
   const yLayer = isAlongZ ? 0.0205 : 0.0215;
   const polyFactor = isAlongZ ? -1 : -2;
+  const isShortStub = len / wid < 1.6;
 
   const laneTex = useMemo(
-    () => getPedestrianLaneTexture(Math.max(1, Math.round(len / 3.2))),
-    [len]
+    () =>
+      isShortStub
+        ? getPlainPedestrianLaneTexture()
+        : getPedestrianLaneTexture(Math.max(1, Math.round(len / 3.2))),
+    [isShortStub, len]
   );
 
   return (
@@ -135,14 +310,16 @@ function TapeRectLabel({ item }: { item: FloorTapeDef }) {
   );
 }
 
-/** Instanced 5S floor tape (~120+ tape meshes -> 2 InstancedMeshes + rare hazard/label planes) */
+/** Instanced 5S floor tape (~120+ tape meshes -> 2 InstancedMeshes + 1 junction-patch InstancedMesh) */
 function FloorTapeInner() {
   const opaqueRef = useRef<THREE.InstancedMesh>(null);
   const translucentRef = useRef<THREE.InstancedMesh>(null);
+  const junctionRef = useRef<THREE.InstancedMesh>(null);
 
   const {
     opaqueQuads,
     translucentQuads,
+    junctionPatches,
     hazardItems,
     evacItems,
     pedestrianItems,
@@ -220,6 +397,7 @@ function FloorTapeInner() {
     return {
       opaqueQuads: opq,
       translucentQuads: trn,
+      junctionPatches: computeJunctionPatches(ped),
       hazardItems: haz,
       evacItems: evac,
       pedestrianItems: ped,
@@ -249,7 +427,19 @@ function FloorTapeInner() {
 
     apply(opaqueRef, opaqueQuads);
     apply(translucentRef, translucentQuads);
-  }, [opaqueQuads, translucentQuads]);
+
+    if (junctionRef.current && junctionPatches.length > 0) {
+      junctionPatches.forEach((p, i) => {
+        dummy.position.set(p.x, JUNCTION_PATCH_Y, p.z);
+        dummy.rotation.set(-Math.PI / 2, 0, 0);
+        dummy.scale.set(p.w, p.d, 1);
+        dummy.updateMatrix();
+        junctionRef.current!.setMatrixAt(i, dummy.matrix);
+      });
+      junctionRef.current.instanceMatrix.needsUpdate = true;
+      junctionRef.current.computeBoundingSphere();
+    }
+  }, [opaqueQuads, translucentQuads, junctionPatches]);
 
   return (
     <group name="five-s-floor-tape">
@@ -276,6 +466,22 @@ function FloorTapeInner() {
       {pedestrianItems.map((item) => (
         <PedestrianLaneStrip key={item.id} item={item} />
       ))}
+      {junctionPatches.length > 0 && (
+        <instancedMesh
+          ref={junctionRef}
+          name="pedestrian-junction-patches"
+          args={[undefined, undefined, junctionPatches.length]}
+          frustumCulled={false}
+        >
+          <planeGeometry args={[1, 1]} />
+          <meshBasicMaterial
+            color={WALKWAY_SLATE_HEX}
+            polygonOffset
+            polygonOffsetFactor={-2}
+            polygonOffsetUnits={-1}
+          />
+        </instancedMesh>
+      )}
       {evacItems.map((item) => (
         <EvacPathStrip key={item.id} item={item} />
       ))}

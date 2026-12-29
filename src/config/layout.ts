@@ -590,6 +590,14 @@ export const CAMERA_PRESETS: CameraPreset[] = [
     target: [30, 0, 22],
   },
   {
+    id: 'kawasan',
+    label: 'Kawasan',
+    shortLabel: 'Kawasan',
+    description: 'Tampak keseluruhan kawasan pabrik internasional (timbangan truk, parkir, gerbang)',
+    position: [-40, 62, 114],
+    target: [22, 0, 29],
+  },
+  {
     id: 'roti',
     label: 'Lini Roti (OPF)',
     shortLabel: 'Lini Roti',

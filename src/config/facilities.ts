@@ -1129,7 +1129,7 @@ const ROOM_CLIMATE_TARGETS: RoomClimateTarget[] = [
   { id: 'rc-fg-cold', zone: 'fg', roomName: 'Freezer / Chiller FG (OPRP-2)', tempMinC: -20, tempMaxC: -18, rhMinPct: 80, rhMaxPct: 90, pressurePa: 0, ahuCode: 'CHL-01', filterClass: 'Cold Room Evap' },
 ];
 
-// 6 Industrial Stainless Conveyor Crossover Bridges (SUS 304, anti-slip stairs, handrails, clearanceHeight 1.38m over Y=0.9m conveyors)
+// 4 Industrial Stainless Conveyor Crossover Bridges in White High Care (SUS 304, anti-slip stairs, handrails, clearanceHeight 1.38m over Y=0.9m conveyors)
 // Zero collisions with adjacent machines, walls, APARs, racks, or MEP pipes (all overhead pipes >= Y=4.45m).
 const CROSSOVER_BRIDGES: CrossoverBridgeDef[] = [
   {
@@ -1176,30 +1176,6 @@ const CROSSOVER_BRIDGES: CrossoverBridgeDef[] = [
     deckLength: 0.95,
     clearanceHeight: 1.38,
     zone: 'white',
-  },
-  {
-    id: 'CB-05',
-    label: 'Jembatan Konveyor Lini Roti Grey (Utara ↔ Selatan)',
-    // Fits cleanly inside seg-r7-r8 gap X=[24.55, 25.10] with wide-open north/south access
-    position: [24.825, 0, 8.8],
-    rotationY: 0,
-    spanLength: 2.55,
-    deckWidth: 0.52,
-    deckLength: 0.95,
-    clearanceHeight: 1.38,
-    zone: 'grey',
-  },
-  {
-    id: 'CB-06',
-    label: 'Jembatan Konveyor Lini Bakpao Grey (Utara ↔ Selatan)',
-    // Fits cleanly inside seg-b2-b3 gap X=[19.10, 20.00]
-    position: [19.55, 0, 21.8],
-    rotationY: 0,
-    spanLength: 2.55,
-    deckWidth: 0.76,
-    deckLength: 0.95,
-    clearanceHeight: 1.38,
-    zone: 'grey',
   },
 ];
 

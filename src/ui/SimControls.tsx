@@ -109,8 +109,8 @@ export const SimControls = memo(function SimControls() {
         style={{
           display: 'flex',
           alignItems: 'center',
-          gap: 5,
-          padding: '5px 8px',
+          gap: 4,
+          padding: '4px 7px',
           borderRadius: 999,
           background: 'rgba(255, 255, 255, 0.92)',
           border: '1px solid #e2e8f0',
@@ -120,15 +120,15 @@ export const SimControls = memo(function SimControls() {
         }}
       >
         {/* Play / Pause + Reset */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 3, flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>
           <button
             type="button"
             className={`btn btn-sm ${running ? 'btn-primary' : 'btn-success'}`}
             onClick={toggleRunning}
             title="Putar / Jeda Simulasi (Spasi)"
-            style={{ borderRadius: 999, padding: '4px 8px', gap: 4, fontSize: 11, fontWeight: 600 }}
+            style={{ borderRadius: 999, padding: '3px 7px', gap: 3, fontSize: 10.5, fontWeight: 600 }}
           >
-            {running ? <Pause size={12} /> : <Play size={12} />}
+            {running ? <Pause size={11} /> : <Play size={11} />}
             <span>{running ? 'Jeda' : 'Mulai'}</span>
           </button>
 
@@ -137,13 +137,13 @@ export const SimControls = memo(function SimControls() {
             className="btn btn-sm btn-icon"
             onClick={triggerReset}
             title="Reset Simulasi"
-            style={{ borderRadius: 999, width: 26, height: 26 }}
+            style={{ borderRadius: 999, width: 24, height: 24 }}
           >
-            <RotateCcw size={12} />
+            <RotateCcw size={11} />
           </button>
         </div>
 
-        <div style={{ width: 1, height: 18, background: '#e2e8f0', flexShrink: 0 }} />
+        <div style={{ width: 1, height: 16, background: '#e2e8f0', flexShrink: 0 }} />
 
         {/* Speed pills */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
@@ -155,8 +155,8 @@ export const SimControls = memo(function SimControls() {
               onClick={() => setSpeed(sp)}
               style={{
                 borderRadius: 999,
-                padding: '3px 5px',
-                fontSize: 10.5,
+                padding: '3px 4px',
+                fontSize: 10,
                 fontWeight: 600,
               }}
             >
@@ -165,7 +165,7 @@ export const SimControls = memo(function SimControls() {
           ))}
         </div>
 
-        <div style={{ width: 1, height: 18, background: '#e2e8f0', flexShrink: 0 }} />
+        <div style={{ width: 1, height: 16, background: '#e2e8f0', flexShrink: 0 }} />
 
         {/* Scenario dropdown */}
         <select
@@ -175,10 +175,11 @@ export const SimControls = memo(function SimControls() {
           title="Pilih Skenario Simulasi"
           style={{
             width: 'auto',
-            minWidth: 112,
+            minWidth: 106,
+            maxWidth: 136,
             borderRadius: 999,
-            padding: '3.5px 6px',
-            fontSize: 11,
+            padding: '3px 4px',
+            fontSize: 10.5,
             fontWeight: 500,
             flexShrink: 0,
           }}
@@ -190,11 +191,11 @@ export const SimControls = memo(function SimControls() {
           ))}
         </select>
 
-        <div style={{ width: 1, height: 18, background: '#e2e8f0', flexShrink: 0 }} />
+        <div style={{ width: 1, height: 16, background: '#e2e8f0', flexShrink: 0 }} />
 
-        {/* Camera preset pills */}
+        {/* Camera preset pills (includes 'kawasan' right after 'overview') */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
-          <Camera size={11.5} color="#64748b" style={{ marginRight: 2 }} />
+          <Camera size={11} color="#64748b" style={{ marginRight: 1, flexShrink: 0 }} />
           {CAMERA_PRESETS.map((preset) => {
             const isActive =
               !walkMode && !showcaseMode && !customCameraTarget && activeCameraPreset === preset.id;
@@ -207,8 +208,8 @@ export const SimControls = memo(function SimControls() {
                 title={preset.description}
                 style={{
                   borderRadius: 999,
-                  padding: '3px 5px',
-                  fontSize: 10.5,
+                  padding: '3px 4.5px',
+                  fontSize: 10,
                   fontWeight: isActive ? 600 : 500,
                 }}
               >
@@ -218,10 +219,10 @@ export const SimControls = memo(function SimControls() {
           })}
         </div>
 
-        <div style={{ width: 1, height: 18, background: '#e2e8f0', flexShrink: 0 }} />
+        <div style={{ width: 1, height: 16, background: '#e2e8f0', flexShrink: 0 }} />
 
         {/* Walk mode & Cinematic Showcase toggles */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 3, flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>
           <button
             type="button"
             className={`btn btn-sm ${walkMode ? 'btn-primary' : ''}`}
@@ -229,14 +230,14 @@ export const SimControls = memo(function SimControls() {
             title="Masuk / Keluar Mode Jalan (First Person)"
             style={{
               borderRadius: 999,
-              padding: '4px 7px',
-              gap: 4,
-              fontSize: 10.5,
+              padding: '3px 6px',
+              gap: 3,
+              fontSize: 10,
               fontWeight: 600,
               flexShrink: 0,
             }}
           >
-            <Footprints size={11.5} />
+            <Footprints size={11} />
             <span>Walk</span>
           </button>
 
@@ -247,14 +248,14 @@ export const SimControls = memo(function SimControls() {
             title="Tur Sinematik — Orbit Otomatis 3D Pabrik"
             style={{
               borderRadius: 999,
-              padding: '4px 7px',
-              gap: 4,
-              fontSize: 10.5,
+              padding: '3px 6px',
+              gap: 3,
+              fontSize: 10,
               fontWeight: 600,
               flexShrink: 0,
             }}
           >
-            <Sparkles size={11.5} />
+            <Sparkles size={11} />
             <span>Tur Sinematik</span>
           </button>
         </div>

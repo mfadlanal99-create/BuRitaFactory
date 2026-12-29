@@ -1840,3 +1840,267 @@ export function getAhuLabelTexture(code: string, subtitle: string): THREE.Canvas
 
   return finalizeTexture(key, canvas);
 }
+
+
+/** Blue-grated steel tire-wash / disinfection pit texture for Food Defense truck gate */
+export function getTireWashGrateTexture(): THREE.CanvasTexture {
+  const key = 'tire-wash-grate';
+  const cached = textureCache.get(key);
+  if (cached) return cached;
+
+  const W = 512;
+  const H = 512;
+  const [canvas, ctx] = makeCanvas(W, H);
+
+  // Recessed cyan-blue disinfectant water sump
+  const waterGrad = ctx.createLinearGradient(0, 0, W, H);
+  waterGrad.addColorStop(0, '#0C4A6E');
+  waterGrad.addColorStop(0.5, '#0284C7');
+  waterGrad.addColorStop(1, '#075985');
+  ctx.fillStyle = waterGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle caustic water ripples
+  ctx.strokeStyle = 'rgba(186,230,253,0.28)';
+  ctx.lineWidth = 4;
+  for (let y = 48; y < H; y += 72) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.bezierCurveTo(W * 0.3, y - 16, W * 0.7, y + 16, W, y);
+    ctx.stroke();
+  }
+
+  // Heavy-duty galvanized steel grating bars (longitudinal + cross)
+  ctx.fillStyle = '#334155';
+  for (let x = 0; x < W; x += 32) {
+    ctx.fillRect(x, 0, 8, H);
+    ctx.fillStyle = '#94A3B8';
+    ctx.fillRect(x + 1, 0, 3, H);
+    ctx.fillStyle = '#334155';
+  }
+  for (let y = 0; y < H; y += 64) {
+    ctx.fillRect(0, y, W, 10);
+    ctx.fillStyle = '#CBD5E1';
+    ctx.fillRect(0, y + 1, W, 3);
+    ctx.fillStyle = '#334155';
+  }
+
+  // Bright cyan perimeter frame accent
+  ctx.strokeStyle = '#38BDF8';
+  ctx.lineWidth = 14;
+  ctx.strokeRect(7, 7, W - 14, H - 14);
+
+  return finalizeTexture(key, canvas);
+}
+
+/** Crisp digital LED matrix weight readout texture for the 60-ton weighbridge */
+export function getWeighbridgeLedTexture(weightText = '24.850 KG'): THREE.CanvasTexture {
+  const key = `weighbridge-led:${weightText}`;
+  const cached = textureCache.get(key);
+  if (cached) return cached;
+
+  const W = 512;
+  const H = 224;
+  const [canvas, ctx] = makeCanvas(W, H);
+
+  // Dark anodized cabinet backing
+  ctx.fillStyle = '#0F172A';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#FACC15';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(5, 5, W - 10, H - 10);
+
+  // Top header band
+  ctx.fillStyle = '#1E293B';
+  ctx.fillRect(14, 14, W - 28, 52);
+  ctx.fillStyle = '#FACC15';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '900 26px Inter, system-ui, sans-serif';
+  ctx.fillText('TIMBANGAN TRUK · MAKS 60 TON', W / 2, 40, W - 44);
+
+  // Recessed black LED screen well
+  ctx.fillStyle = '#020617';
+  ctx.fillRect(24, 78, W - 48, 106);
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(24, 78, W - 48, 106);
+
+  // Subtle LED dot grid hint
+  ctx.fillStyle = 'rgba(34,197,94,0.08)';
+  for (let x = 36; x < W - 36; x += 10) {
+    for (let y = 88; y < 176; y += 10) {
+      ctx.fillRect(x, y, 4, 4);
+    }
+  }
+
+  // Crisp glowing LED digits
+  ctx.fillStyle = '#4ADE80';
+  ctx.font = '900 72px ui-monospace, SFMono-Regular, Menlo, monospace';
+  ctx.fillText(weightText, W / 2, 134, W - 64);
+
+  // Bottom status bar
+  ctx.fillStyle = '#94A3B8';
+  ctx.font = '700 16px Inter, system-ui, sans-serif';
+  ctx.fillText('STABIL · FOOD DEFENSE CHECKPOINT', W / 2, 200, W - 44);
+
+  return finalizeTexture(key, canvas);
+}
+
+/** Campus flagpole banner texture: Merah Putih, K3, and Corporate Bu Rita */
+export function getFlagTexture(kind: 'indonesia' | 'k3' | 'corporate'): THREE.CanvasTexture {
+  const key = `campus-flag:${kind}`;
+  const cached = textureCache.get(key);
+  if (cached) return cached;
+
+  const W = 384;
+  const H = 256;
+  const [canvas, ctx] = makeCanvas(W, H);
+
+  if (kind === 'indonesia') {
+    ctx.fillStyle = '#DC2626';
+    ctx.fillRect(0, 0, W, H / 2);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, H / 2, W, H / 2);
+    ctx.strokeStyle = 'rgba(15,23,42,0.14)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(2, 2, W - 4, H - 4);
+    return finalizeTexture(key, canvas);
+  }
+
+  if (kind === 'k3') {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#15803D';
+    ctx.lineWidth = 14;
+    ctx.strokeRect(7, 7, W - 14, H - 14);
+
+    // Simplified Indonesian K3 green gear ring + cross
+    const cx = W / 2;
+    const cy = H / 2 - 8;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.fillStyle = '#15803D';
+    for (let i = 0; i < 11; i++) {
+      const ang = (i / 11) * Math.PI * 2;
+      ctx.save();
+      ctx.rotate(ang);
+      ctx.fillRect(-10, -78, 20, 22);
+      ctx.restore();
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, 62, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.arc(0, 0, 44, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#15803D';
+    ctx.fillRect(-12, -32, 24, 64);
+    ctx.fillRect(-32, -12, 64, 24);
+    ctx.restore();
+
+    ctx.fillStyle = '#15803D';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 26px Inter, system-ui, sans-serif';
+    ctx.fillText('UTAMAKAN KESELAMATAN', W / 2, H - 30, W - 40);
+    return finalizeTexture(key, canvas);
+  }
+
+  // Corporate Bu Rita (Royal Blue + Gold accent & stylized emblem)
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, '#0F172A');
+  bg.addColorStop(0.55, '#1D4ED8');
+  bg.addColorStop(1, '#1E3A8A');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = '#F59E0B';
+  ctx.fillRect(0, 0, W, 18);
+  ctx.fillRect(0, H - 18, W, 18);
+
+  ctx.strokeStyle = '#FACC15';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.arc(W / 2, 102, 48, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = '#FDE68A';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '900 42px Inter, system-ui, sans-serif';
+  ctx.fillText('BR', W / 2, 104);
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '900 34px Inter, system-ui, sans-serif';
+  ctx.fillText('BU RITA BAKERY', W / 2, 184, W - 36);
+  ctx.fillStyle = '#FACC15';
+  ctx.font = '700 18px Inter, system-ui, sans-serif';
+  ctx.fillText('FSSC 22000 · HALAL CERTIFIED', W / 2, 214, W - 36);
+  return finalizeTexture(key, canvas);
+}
+
+/** Transparent white asphalt road directional arrow (+U) with optional label */
+export function getRoadArrowTexture(label?: string): THREE.CanvasTexture {
+  const key = `road-arrow:${label ?? 'plain'}`;
+  const cached = textureCache.get(key);
+  if (cached) return cached;
+
+  const W = 256;
+  const H = 128;
+  const [canvas, ctx] = makeCanvas(W, H);
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.fillStyle = 'rgba(248,250,252,0.9)';
+  // Shaft + head pointing right (+U)
+  ctx.fillRect(24, 48, 128, 32);
+  ctx.beginPath();
+  ctx.moveTo(146, 18);
+  ctx.lineTo(234, 64);
+  ctx.lineTo(146, 110);
+  ctx.closePath();
+  ctx.fill();
+
+  if (label) {
+    ctx.fillStyle = '#0F172A';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 20px Inter, system-ui, sans-serif';
+    ctx.fillText(label, 96, 65, 118);
+  }
+
+  return finalizeTexture(key, canvas);
+}
+
+/** Classic red-ring industrial speed limit placard (e.g. 15 KM/JAM) */
+export function getSpeedLimitSignTexture(limit = 15): THREE.CanvasTexture {
+  const key = `speed-limit:${limit}`;
+  const cached = textureCache.get(key);
+  if (cached) return cached;
+
+  const S = 256;
+  const [canvas, ctx] = makeCanvas(S, S);
+  ctx.clearRect(0, 0, S, S);
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath();
+  ctx.arc(S / 2, S / 2, 118, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#DC2626';
+  ctx.lineWidth = 26;
+  ctx.beginPath();
+  ctx.arc(S / 2, S / 2, 102, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = '#0F172A';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '900 94px Inter, system-ui, sans-serif';
+  ctx.fillText(String(limit), S / 2, S / 2 - 6);
+  ctx.font = '800 24px Inter, system-ui, sans-serif';
+  ctx.fillText('KM/JAM', S / 2, S / 2 + 54);
+
+  return finalizeTexture(key, canvas);
+}

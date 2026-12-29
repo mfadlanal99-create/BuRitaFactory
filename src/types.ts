@@ -74,6 +74,7 @@ export type SimSpeed = 1 | 10 | 60 | 300;
 
 export type CameraPresetId =
   | 'overview'
+  | 'kawasan'
   | 'roti'
   | 'bakpao'
   | 'filling'
