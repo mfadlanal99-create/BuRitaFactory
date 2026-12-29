@@ -674,11 +674,83 @@ export interface UtilityEquipmentDef {
   id: string;
   code: string;
   name: string;
-  kind: 'boiler' | 'compressor' | 'chiller' | 'wtp' | 'genset' | 'electrical_panel' | 'ahu' | 'tps_bin';
+  kind:
+    | 'boiler'
+    | 'compressor'
+    | 'chiller'
+    | 'wtp'
+    | 'genset'
+    | 'electrical_panel'
+    | 'ahu'
+    | 'tps_bin'
+    | 'panel'
+    | 'transformer'
+    | 'water_tank_raw'
+    | 'water_tank_ro'
+    | 'water_tank_fire'
+    | 'fire_pump'
+    | 'fuel_tank';
+  bay?: 'boiler' | 'air_chiller' | 'water_fire' | 'electrical' | 'hvac';
+  subtitle?: string;
   position: Vec3;
   size: Vec3;
   color?: string;
   label?: string;
+}
+
+export interface ElectricalPanelDef {
+  id: string;
+  code: string;
+  name: string;
+  kind: 'lvmdp' | 'sdp' | 'lcp';
+  position: Vec3;
+  rotationY?: number;
+  zone: ZoneId;
+  ratingAmp: string;
+}
+
+export interface CableTrayDef {
+  id: string;
+  label: string;
+  width: number;
+  points: Vec3[];
+}
+
+export interface FirePipeDef {
+  id: string;
+  label: string;
+  radius: number;
+  points: Vec3[];
+}
+
+export interface HvacDuctDef {
+  id: string;
+  label: string;
+  kind: 'supply' | 'return' | 'exhaust';
+  width: number;
+  height: number;
+  points: Vec3[];
+}
+
+export interface HvacDiffuserDef {
+  id: string;
+  kind: 'hepa' | 'supply' | 'exhaust_hood';
+  position: Vec3;
+  size: [number, number];
+  zone: ZoneId;
+}
+
+export interface RoomClimateTarget {
+  id: string;
+  zone: ZoneId;
+  roomName: string;
+  tempMinC: number;
+  tempMaxC: number;
+  rhMinPct: number;
+  rhMaxPct: number;
+  pressurePa: number;
+  ahuCode: string;
+  filterClass: string;
 }
 
 export interface StorageRackDef {
@@ -710,6 +782,12 @@ export interface FacilityConfig {
   airPressureArrows: AirPressureArrowDef[];
   equipmentUnits: UtilityEquipmentDef[];
   storageRacks: StorageRackDef[];
+  electricalPanels: ElectricalPanelDef[];
+  cableTrays: CableTrayDef[];
+  firePipes: FirePipeDef[];
+  hvacDucts: HvacDuctDef[];
+  hvacDiffusers: HvacDiffuserDef[];
+  roomClimateTargets: RoomClimateTarget[];
 }
 
 export interface CameraPreset {
@@ -742,6 +820,9 @@ export interface LayerVisibility {
   airPressure: boolean;
   pestControl: boolean;
   utilities: boolean;
+  hvacDucts: boolean;
+  electricalTray: boolean;
+  firePiping: boolean;
   colorCode: boolean;
   floorTape: boolean;
   fiveS: boolean;

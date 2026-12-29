@@ -802,9 +802,10 @@ const EXTERIOR_EVAC_PATHS: ExteriorEvacSeg[] = [
   { id: 'ext-evac-ex10', x: 33.5, z: -1.4, len: 2.4, wid: 0.8, rotY: Math.PI / 2 },
   { id: 'ext-evac-ex3', x: 41.2, z: -1.4, len: 2.4, wid: 0.8, rotY: Math.PI / 2 },
   { id: 'ext-evac-ex4', x: 55.0, z: -1.4, len: 2.4, wid: 0.8, rotY: Math.PI / 2 },
-  // South-East exterior footpath serving EXIT-07 & EXIT-06 -> TK-01 ([69.0, 0, 47.5])
-  { id: 'ext-evac-ex7-s', x: 54.9, z: 45.85, len: 3.3, wid: 0.85, rotY: -Math.PI / 2 },
-  { id: 'ext-evac-se-spine', x: 60.2, z: 47.5, len: 10.7, wid: 0.85, rotY: 0 },
+  // South-East exterior footpath serving EXIT-07 (routed north of Bay 4 fence at Z=45.6) & EXIT-06 -> TK-01 ([69.0, 0, 47.5])
+  { id: 'ext-evac-ex7-s', x: 54.9, z: 44.45, len: 1.0, wid: 0.85, rotY: -Math.PI / 2 },
+  { id: 'ext-evac-se-north', x: 59.45, z: 44.85, len: 9.1, wid: 0.85, rotY: 0 },
+  { id: 'ext-evac-se-spine', x: 66.5, z: 47.5, len: 5.0, wid: 0.85, rotY: 0 },
   { id: 'ext-evac-ex6-e', x: 62.1, z: 32.5, len: 3.8, wid: 0.85, rotY: 0 },
   { id: 'ext-evac-ex6-s', x: 64.0, z: 40.0, len: 15.0, wid: 0.85, rotY: -Math.PI / 2 },
   // South Perimeter Exterior Evac Spine (Z = 51.8, X = -1.8..69.0) serving EXIT-05, EXIT-08, EXIT-09, EXIT-11 -> TK-01
@@ -930,22 +931,27 @@ function AssemblyPointZone({
 function ArchitecturalFacadeSign() {
   const cutaway = useBakeryStore((s) => s.cutaway);
   const signTex = useMemo(() => getFacadeSignTexture(), []);
-  const signY = cutaway ? 1.98 : 4.65;
+  const signY = cutaway ? 3.2 : 4.65;
   const strutRef = useRef<THREE.InstancedMesh>(null);
 
   useEffect(() => {
     if (!strutRef.current) return;
     const dummy = new THREE.Object3D();
     [-6.0, 0, 6.0].forEach((xOff, i) => {
-      dummy.position.set(xOff, -0.68, -0.06);
+      if (cutaway) {
+        dummy.position.set(xOff, -1.16, -0.18);
+        dummy.scale.set(1, 2.75, 1);
+      } else {
+        dummy.position.set(xOff, -0.68, -0.06);
+        dummy.scale.set(1, 1, 1);
+      }
       dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
       strutRef.current!.setMatrixAt(i, dummy.matrix);
     });
     strutRef.current.instanceMatrix.needsUpdate = true;
     strutRef.current.computeBoundingSphere();
-  }, []);
+  }, [cutaway]);
 
   return (
     <group position={[34, signY, 44.28]}>

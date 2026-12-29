@@ -2,10 +2,12 @@ import { memo, useState } from 'react';
 import { BookOpen, ChevronDown, ChevronUp } from 'lucide-react';
 import {
   FLOOR_TAPE_HEX,
+  MEP_COLORS,
   STATE_COLORS,
   STATE_LABELS_ID,
   TOOL_COLOR_HEX,
   TOOL_COLOR_LABELS_ID,
+  UTILITY_PIPE_HEX,
   ZONE_COLORS,
 } from '../config/constants';
 import type { StationState, ToolColorCode } from '../types';
@@ -47,6 +49,28 @@ const TAPE_ITEMS: TapeLegendItem[] = [
   { label: 'Merah — Karantina / Clearance APAR & Hidran', color: FLOOR_TAPE_HEX.red },
 ];
 
+interface MepLegendItem {
+  label: string;
+  color: string;
+  swatchStyle?: 'solid' | 'returnExhaust' | 'utilityRack';
+}
+
+const MEP_ITEMS: MepLegendItem[] = [
+  { label: 'Ducting Supply / HEPA H13', color: MEP_COLORS.hvacSupply },
+  {
+    label: 'Ducting Return / Exhaust',
+    color: MEP_COLORS.hvacReturn,
+    swatchStyle: 'returnExhaust',
+  },
+  { label: 'Rack Kabel Listrik & Panel SDP', color: MEP_COLORS.cableTray },
+  { label: 'Pipa Hidran & Sprinkler NFPA', color: MEP_COLORS.firePipe },
+  {
+    label: 'Pipa Utilitas Atas Plafon (Steam/Udara/Refrig/Air)',
+    color: UTILITY_PIPE_HEX.steam,
+    swatchStyle: 'utilityRack',
+  },
+];
+
 const TOOL_CODES: ToolColorCode[] = ['white', 'blue', 'yellow', 'red', 'green'];
 const MACHINE_STATES: StationState[] = [
   'running',
@@ -79,9 +103,10 @@ export const Legend = memo(function Legend() {
         <div
           className="panel"
           style={{
-            width: 270,
-            maxHeight: '56vh',
+            width: 274,
+            maxHeight: '58vh',
             overflowY: 'auto',
+            overflowX: 'hidden',
             padding: '10px 12px',
             background: 'rgba(255, 255, 255, 0.94)',
             border: '1px solid #e2e8f0',
@@ -118,6 +143,18 @@ export const Legend = memo(function Legend() {
                 key={code}
                 color={TOOL_COLOR_HEX[code]}
                 label={TOOL_COLOR_LABELS_ID[code]}
+              />
+            ))}
+          </div>
+
+          <SectionTitle>MEP, HVAC &amp; Plafon</SectionTitle>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 3, marginBottom: 8 }}>
+            {MEP_ITEMS.map((item) => (
+              <LegendRow
+                key={item.label}
+                color={item.color}
+                label={item.label}
+                swatchStyle={item.swatchStyle}
               />
             ))}
           </div>
@@ -176,14 +213,18 @@ function LegendRow({
   color: string;
   label: string;
   round?: boolean;
-  swatchStyle?: 'solid' | 'evac' | 'pedestrian' | 'hazard';
+  swatchStyle?: 'solid' | 'evac' | 'pedestrian' | 'hazard' | 'returnExhaust' | 'utilityRack';
 }) {
   const swatchBg =
     swatchStyle === 'hazard'
       ? `repeating-linear-gradient(-45deg, ${color}, ${color} 3px, #0f172a 3px, #0f172a 6px)`
       : swatchStyle === 'pedestrian'
         ? `linear-gradient(90deg, #0f172a 0 18%, ${color} 18% 82%, #0f172a 82% 100%)`
-        : color;
+        : swatchStyle === 'returnExhaust'
+          ? `linear-gradient(135deg, ${MEP_COLORS.hvacReturn} 0 50%, ${MEP_COLORS.hvacExhaust} 50% 100%)`
+          : swatchStyle === 'utilityRack'
+            ? `linear-gradient(90deg, ${UTILITY_PIPE_HEX.steam} 0 25%, ${UTILITY_PIPE_HEX.air} 25% 50%, ${UTILITY_PIPE_HEX.refrigeration} 50% 75%, ${UTILITY_PIPE_HEX.water} 75% 100%)`
+            : color;
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#334155' }}>
@@ -206,7 +247,7 @@ function LegendRow({
       >
         {swatchStyle === 'evac' ? '›' : null}
       </span>
-      <span>{label}</span>
+      <span style={{ lineHeight: 1.25, minWidth: 0 }}>{label}</span>
     </div>
   );
 }

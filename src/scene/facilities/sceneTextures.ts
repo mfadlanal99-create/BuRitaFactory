@@ -1419,3 +1419,424 @@ export function getAuthorityPlaqueTexture(
 
   return finalizeTexture(key, canvas);
 }
+
+/** Galvanized perforated ladder/cable tray bed texture with bright orange-amber (#F97316) edge rail guides */
+export function getCableTrayTexture(repeatX = 1, repeatY = 1): THREE.CanvasTexture {
+  const rx = Math.max(1, Math.round(repeatX));
+  const ry = Math.max(1, Math.round(repeatY));
+  const key = `cable-tray:${rx}:${ry}`;
+  const cached = textureCache.get(key);
+  if (cached) return cached;
+
+  const W = 256;
+  const H = 128;
+  const [canvas, ctx] = makeCanvas(W, H);
+
+  // Galvanized steel base
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, '#94A3B8');
+  grad.addColorStop(0.5, '#CBD5E1');
+  grad.addColorStop(1, '#94A3B8');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle brushed metal longitudinal streaks
+  ctx.fillStyle = 'rgba(255,255,255,0.16)';
+  for (let y = 14; y < H - 14; y += 8) {
+    ctx.fillRect(0, y, W, 1.5);
+  }
+
+  // Ladder cross rungs
+  for (let x = 0; x < W; x += 64) {
+    ctx.fillStyle = 'rgba(71,85,105,0.45)';
+    ctx.fillRect(x, 12, 8, H - 24);
+    ctx.fillStyle = 'rgba(241,245,249,0.5)';
+    ctx.fillRect(x + 8, 12, 2, H - 24);
+  }
+
+  // Crisp perforated oblong slots
+  ctx.fillStyle = '#334155';
+  for (let x = 22; x < W; x += 64) {
+    for (const sy of [28, 56, 84]) {
+      ctx.beginPath();
+      ctx.roundRect(x, sy, 28, 16, 6);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(241,245,249,0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+  }
+
+  // Bright orange-amber (#F97316) edge rail guides
+  ctx.fillStyle = '#F97316';
+  ctx.fillRect(0, 0, W, 12);
+  ctx.fillRect(0, H - 12, W, 12);
+  ctx.fillStyle = '#FDBA74';
+  ctx.fillRect(0, 12, W, 2);
+  ctx.fillRect(0, H - 14, W, 2);
+
+  return finalizeTexture(key, canvas, [rx, ry]);
+}
+
+/** Clean steel electrical panel front graphic (LVMDP / SDP / LCP) with hazard lightning triangle, rotary isolator symbol, pilot LEDs & rating plate */
+export function getElectricalPanelTexture(
+  code: string,
+  ratingAmp: string,
+  kind: 'lvmdp' | 'sdp' | 'lcp'
+): THREE.CanvasTexture {
+  const key = `elec-panel:${kind}:${code}:${ratingAmp}`;
+  const cached = textureCache.get(key);
+  if (cached) return cached;
+
+  const isWide = kind === 'lvmdp';
+  const W = isWide ? 512 : 256;
+  const H = isWide ? 384 : 384;
+  const [canvas, ctx] = makeCanvas(W, H);
+
+  // Powder-coated industrial slate steel body
+  ctx.fillStyle = '#CBD5E1';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 12;
+  ctx.strokeRect(6, 6, W - 12, H - 12);
+
+  // Recessed inner door panel(s)
+  const bays = isWide ? 3 : 1;
+  const bayW = (W - 36) / bays;
+  for (let i = 0; i < bays; i++) {
+    const bx = 18 + i * bayW;
+    ctx.fillStyle = kind === 'lcp' ? '#E2E8F0' : '#DCE3EA';
+    ctx.fillRect(bx + 3, 20, bayW - 6, H - 40);
+    ctx.strokeStyle = '#64748B';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(bx + 3, 20, bayW - 6, H - 40);
+    // Door latch bar
+    ctx.fillStyle = '#1E293B';
+    ctx.fillRect(bx + bayW - 18, H * 0.46, 6, 44);
+    // Left hinge ticks
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(bx + 4, 62, 6, 18);
+    ctx.fillRect(bx + 4, H - 80, 6, 18);
+  }
+
+  // Top riveted black/silver nameplate with code + ratingAmp
+  const plateW = Math.min(W - 48, isWide ? 310 : 204);
+  const plateX = (W - plateW) / 2;
+  ctx.fillStyle = '#0F172A';
+  ctx.beginPath();
+  ctx.roundRect(plateX, 32, plateW, 56, 8);
+  ctx.fill();
+  ctx.strokeStyle = '#F97316';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '800 22px Inter, system-ui, sans-serif';
+  ctx.fillText(code, W / 2, 52, plateW - 16);
+  ctx.fillStyle = '#FDBA74';
+  ctx.font = '700 15px Inter, system-ui, sans-serif';
+  ctx.fillText(`${kind.toUpperCase()}  ·  ${ratingAmp}`, W / 2, 74, plateW - 16);
+
+  // Pilot LED bezel graphics (Red / Green / Amber)
+  const ledY = 114;
+  const ledCols = ['#EF4444', '#10B981', '#F59E0B'];
+  const ledLabels = ['R', 'S', 'T'];
+  ledCols.forEach((col, idx) => {
+    const lx = W / 2 + (idx - 1) * 38;
+    ctx.fillStyle = '#1E293B';
+    ctx.beginPath();
+    ctx.arc(lx, ledY, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(lx, ledY, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#334155';
+    ctx.font = '700 10px Inter, system-ui, sans-serif';
+    ctx.fillText(ledLabels[idx], lx, ledY + 19);
+  });
+
+  // For LVMDP: digital power meter readout panel on center bay
+  if (isWide) {
+    ctx.fillStyle = '#0F172A';
+    ctx.fillRect(W / 2 - 58, 146, 116, 46);
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(W / 2 - 58, 146, 116, 46);
+    ctx.fillStyle = '#38BDF8';
+    ctx.font = '700 13px monospace';
+    ctx.fillText('400V  50.0Hz', W / 2, 162);
+    ctx.fillStyle = '#34D399';
+    ctx.fillText('COS φ 0.96', W / 2, 180);
+  } else if (kind === 'lcp') {
+    // Mini HMI display on LCP
+    ctx.fillStyle = '#0F172A';
+    ctx.beginPath();
+    ctx.roundRect(W / 2 - 56, 146, 112, 54, 6);
+    ctx.fill();
+    ctx.fillStyle = '#0284C7';
+    ctx.fillRect(W / 2 - 50, 152, 100, 12);
+    ctx.fillStyle = '#34D399';
+    ctx.fillRect(W / 2 - 48, 170, 44, 22);
+    ctx.fillStyle = '#38BDF8';
+    ctx.fillRect(W / 2 + 4, 170, 44, 22);
+  }
+
+  // ISO 7010 yellow/black lightning hazard triangle
+  const triCx = isWide ? 102 : W / 2;
+  const triTop = isWide ? 156 : 218;
+  const triSize = isWide ? 76 : 68;
+  drawWarningTriangle(ctx, triCx, triTop, triSize);
+  ctx.fillStyle = '#0F172A';
+  ctx.beginPath();
+  ctx.moveTo(triCx + 5, triTop + 20);
+  ctx.lineTo(triCx - 10, triTop + 44);
+  ctx.lineTo(triCx + 1, triTop + 44);
+  ctx.lineTo(triCx - 5, triTop + 64);
+  ctx.lineTo(triCx + 13, triTop + 37);
+  ctx.lineTo(triCx + 1, triTop + 37);
+  ctx.closePath();
+  ctx.fill();
+
+  // Rotary isolator switch backing symbol
+  const isoCx = isWide ? W - 102 : W / 2;
+  const isoCy = isWide ? 248 : 318;
+  ctx.fillStyle = '#FACC15';
+  ctx.beginPath();
+  ctx.roundRect(isoCx - 30, isoCy - 30, 60, 60, 8);
+  ctx.fill();
+  ctx.strokeStyle = '#0F172A';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.fillStyle = '#DC2626';
+  ctx.beginPath();
+  ctx.arc(isoCx, isoCy, 19, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(isoCx - 4, isoCy - 18, 8, 36);
+
+  // Subtle ventilation louver slats at bottom
+  ctx.fillStyle = '#64748B';
+  for (let v = 0; v < 4; v++) {
+    const vy = H - 56 + v * 7;
+    if (isWide) {
+      ctx.fillRect(48, vy, 82, 3);
+      ctx.fillRect(W - 130, vy, 82, 3);
+    }
+  }
+
+  return finalizeTexture(key, canvas);
+}
+
+/** Brushed galvanized rectangular HVAC duct seam ribs + crisp directional airflow band */
+export function getHvacDuctTexture(
+  kind: 'supply' | 'return' | 'exhaust',
+  repeatX = 1
+): THREE.CanvasTexture {
+  const rx = Math.max(1, Math.round(repeatX));
+  const key = `hvac-duct:${kind}:${rx}`;
+  const cached = textureCache.get(key);
+  if (cached) return cached;
+
+  const W = 256;
+  const H = 128;
+  const [canvas, ctx] = makeCanvas(W, H);
+
+  const palettes: Record<
+    'supply' | 'return' | 'exhaust',
+    { baseTop: string; baseMid: string; stripe: string; chevron: string }
+  > = {
+    supply: {
+      baseTop: '#CBD5E1',
+      baseMid: '#E2E8F0',
+      stripe: '#38BDF8',
+      chevron: '#E0F2FE',
+    },
+    return: {
+      baseTop: '#94A3B8',
+      baseMid: '#CBD5E1',
+      stripe: '#64748B',
+      chevron: '#E2E8F0',
+    },
+    exhaust: {
+      baseTop: '#64748B',
+      baseMid: '#94A3B8',
+      stripe: '#334155',
+      chevron: '#F8FAFC',
+    },
+  };
+  const p = palettes[kind];
+
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, p.baseTop);
+  grad.addColorStop(0.45, p.baseMid);
+  grad.addColorStop(1, p.baseTop);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle cross-brake diagonal crease lines typical of galvanized HVAC ducts
+  ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+  ctx.lineWidth = 2;
+  for (let x = 0; x < W; x += 128) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x + 128, H);
+    ctx.moveTo(x + 128, 0);
+    ctx.lineTo(x, H);
+    ctx.stroke();
+  }
+
+  // Vertical flanged sheet-metal seam ribs
+  for (let x = 0; x <= W; x += 64) {
+    ctx.fillStyle = 'rgba(30,41,59,0.28)';
+    ctx.fillRect(x, 0, 4, H);
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.fillRect(x + 4, 0, 2, H);
+    // Corner rivet dots
+    ctx.fillStyle = 'rgba(15,23,42,0.35)';
+    ctx.beginPath();
+    ctx.arc(x + 10, 12, 2.2, 0, Math.PI * 2);
+    ctx.arc(x + 10, H - 12, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Center directional airflow band
+  const bandH = 26;
+  const bandY = (H - bandH) / 2;
+  ctx.fillStyle = p.stripe;
+  ctx.fillRect(0, bandY, W, bandH);
+
+  // Directional chevrons inside airflow band
+  ctx.fillStyle = p.chevron;
+  for (const cx of [32, 96, 160, 224]) {
+    ctx.beginPath();
+    ctx.moveTo(cx - 10, bandY + 5);
+    ctx.lineTo(cx, bandY + 5);
+    ctx.lineTo(cx + 12, H / 2);
+    ctx.lineTo(cx, bandY + bandH - 5);
+    ctx.lineTo(cx - 10, bandY + bandH - 5);
+    ctx.lineTo(cx + 2, H / 2);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  return finalizeTexture(key, canvas, [rx, 1]);
+}
+
+/** Sleek dark-slate frosted readout pill for room climate sensors */
+export function getClimateBadgeTexture(
+  roomName: string,
+  tempStr: string,
+  rhStr: string,
+  pressureStr: string,
+  ahuCode: string
+): THREE.CanvasTexture {
+  const key = `climate-badge:${roomName}|${tempStr}|${rhStr}|${pressureStr}|${ahuCode}`;
+  const cached = textureCache.get(key);
+  if (cached) return cached;
+
+  const W = 512;
+  const H = 136;
+  const [canvas, ctx] = makeCanvas(W, H);
+  ctx.clearRect(0, 0, W, H);
+
+  const isCold = ahuCode.toUpperCase().includes('CHL');
+  const accent = isCold ? '#60A5FA' : '#38BDF8';
+
+  // Sleek dark-slate frosted pill background
+  ctx.fillStyle = 'rgba(15,23,42,0.92)';
+  ctx.beginPath();
+  ctx.roundRect(6, 6, W - 12, H - 12, 24);
+  ctx.fill();
+
+  // Crisp subtle top specular edge & border
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  // Left indicator dot
+  ctx.fillStyle = isCold ? '#3B82F6' : '#10B981';
+  ctx.beginPath();
+  ctx.arc(34, 42, 8, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Room title (top left)
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#F8FAFC';
+  ctx.font = '800 24px Inter, system-ui, -apple-system, sans-serif';
+  ctx.fillText(roomName.toUpperCase(), 52, 42, W - 196);
+
+  // AHU tag pill (top right)
+  const tagW = 128;
+  ctx.fillStyle = isCold ? 'rgba(59,130,246,0.28)' : 'rgba(56,189,248,0.22)';
+  ctx.beginPath();
+  ctx.roundRect(W - tagW - 22, 24, tagW, 34, 12);
+  ctx.fill();
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#E0F2FE';
+  ctx.font = '700 17px Inter, system-ui, sans-serif';
+  ctx.fillText(ahuCode, W - tagW / 2 - 22, 42, tagW - 12);
+
+  // Subtle horizontal divider
+  ctx.fillStyle = 'rgba(148,163,184,0.25)';
+  ctx.fillRect(24, 68, W - 48, 2);
+
+  // Bottom climate readout line
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '800 30px Inter, system-ui, -apple-system, sans-serif';
+  ctx.fillText(`${tempStr}   ·   ${rhStr}   ·   ${pressureStr}`, W / 2, 100, W - 40);
+
+  return finalizeTexture(key, canvas);
+}
+
+/** Crisp industrial unit nameplate for AHU penthouse units */
+export function getAhuLabelTexture(code: string, subtitle: string): THREE.CanvasTexture {
+  const key = `ahu-lbl:${code}|${subtitle}`;
+  const cached = textureCache.get(key);
+  if (cached) return cached;
+
+  const W = 512;
+  const H = 128;
+  const [canvas, ctx] = makeCanvas(W, H);
+  ctx.clearRect(0, 0, W, H);
+
+  const upper = `${code} ${subtitle}`.toUpperCase();
+  const accent = upper.includes('HEPA') || upper.includes('WHITE')
+    ? '#10B981'
+    : upper.includes('WH') || upper.includes('DEHUM')
+      ? '#3B82F6'
+      : '#F59E0B';
+
+  ctx.fillStyle = '#0F172A';
+  ctx.beginPath();
+  ctx.roundRect(6, 6, W - 12, H - 12, 16);
+  ctx.fill();
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 5;
+  ctx.stroke();
+
+  // Left color stripe
+  ctx.fillStyle = accent;
+  ctx.beginPath();
+  ctx.roundRect(14, 14, 18, H - 28, 8);
+  ctx.fill();
+
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '900 36px Inter, system-ui, -apple-system, sans-serif';
+  ctx.fillText(code, 48, 46, W - 70);
+
+  ctx.fillStyle = '#CBD5E1';
+  ctx.font = '600 22px Inter, system-ui, -apple-system, sans-serif';
+  ctx.fillText(subtitle, 48, 88, W - 70);
+
+  return finalizeTexture(key, canvas);
+}

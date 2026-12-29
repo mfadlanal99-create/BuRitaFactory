@@ -9,6 +9,7 @@ import {
   Search,
   X,
 } from 'lucide-react';
+import { MEP_COLORS } from '../config/constants';
 import { HACCP_POINTS } from '../config/haccp';
 import { STATIONS } from '../config/stations';
 import { playUiClick } from '../sim/audio';
@@ -34,6 +35,14 @@ const LAYER_GROUPS: { title: string; items: LayerItem[] }[] = [
       { key: 'airPressure', label: 'Tekanan Udara', swatch: '#0284c7' },
       { key: 'pestControl', label: 'Pest Control', swatch: '#475569' },
       { key: 'utilities', label: 'Utilitas Pipa', swatch: '#ef4444' },
+    ],
+  },
+  {
+    title: 'MEP, HVAC & UTILITAS',
+    items: [
+      { key: 'hvacDucts', label: 'HVAC & Ducting (Suhu/RH)', swatch: MEP_COLORS.hvacSupply },
+      { key: 'electricalTray', label: 'Rack Kabel & Panel SDP', swatch: MEP_COLORS.cableTray },
+      { key: 'firePiping', label: 'Pipa Hidran & Sprinkler', swatch: MEP_COLORS.firePipe },
     ],
   },
   {
@@ -162,7 +171,7 @@ export const LayerPanel = memo(function LayerPanel() {
         </button>
       </div>
 
-      <div className="panel-body" style={{ padding: '8px 10px', overflowY: 'auto' }}>
+      <div className="panel-body" style={{ padding: '8px 10px', overflowY: 'auto', overflowX: 'hidden' }}>
         {/* Quick Station & CCP Search */}
         <div style={{ position: 'relative', marginBottom: 8 }}>
           <Search
@@ -404,7 +413,7 @@ export const LayerPanel = memo(function LayerPanel() {
                         flexShrink: 0,
                       }}
                     />
-                    <span style={{ lineHeight: 1.25 }}>{item.label}</span>
+                    <span style={{ lineHeight: 1.25, minWidth: 0 }}>{item.label}</span>
                   </label>
                 );
               })}

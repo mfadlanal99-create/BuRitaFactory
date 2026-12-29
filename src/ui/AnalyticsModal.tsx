@@ -10,6 +10,7 @@ import {
   RotateCcw,
   SlidersHorizontal,
   Snowflake,
+  Thermometer,
   TrendingUp,
   X,
   Zap,
@@ -24,12 +25,19 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { DEMAND_LIMITS, ECONOMICS_DEFAULTS, SHIFT_DEFAULTS } from '../config/constants';
+import { DEMAND_LIMITS, ECONOMICS_DEFAULTS, SHIFT_DEFAULTS, ZONE_COLORS } from '../config/constants';
+import { FACILITY_CONFIG } from '../config/facilities';
 import { playUiClick } from '../sim/audio';
 import { exportShiftReportCsv } from '../sim/reportExport';
 import { useBakeryStore } from '../store';
-import type { BottleneckAdvice, LineKpi } from '../types';
-import { formatNumberId, formatPercent, formatRupiah, formatSimClock } from './format';
+import type { BottleneckAdvice, LineKpi, RoomClimateTarget } from '../types';
+import {
+  formatNumberId,
+  formatPercent,
+  formatRupiah,
+  formatSimClock,
+  ZONE_BADGE_LABELS,
+} from './format';
 
 type AnalyticsTab = 'oee' | 'utilities' | 'whatif';
 
@@ -37,6 +45,34 @@ function oeeStatusColor(value: number): string {
   if (value >= 0.85) return '#047857';
   if (value >= 0.65) return '#b45309';
   return '#b91c1c';
+}
+
+function computeLiveClimate(
+  target: RoomClimateTarget,
+  index: number,
+  simTimeSec: number
+): { tempC: number; rhPct: number } {
+  const tempMid = (target.tempMinC + target.tempMaxC) / 2;
+  const tempAmp = ((target.tempMaxC - target.tempMinC) / 2) * 0.65;
+  const rhMid = (target.rhMinPct + target.rhMaxPct) / 2;
+  const rhAmp = ((target.rhMaxPct - target.rhMinPct) / 2) * 0.65;
+
+  const tempC = tempMid + Math.sin(simTimeSec * 0.04 + index * 1.7) * tempAmp;
+  const rhPct = rhMid + Math.cos(simTimeSec * 0.031 + index * 2.3) * rhAmp;
+  return { tempC, rhPct };
+}
+
+function formatPressurePa(pa: number): string {
+  if (pa > 0) return `+${pa} Pa`;
+  if (pa < 0) return `${pa} Pa`;
+  return '0 Pa';
+}
+
+function getPressureStyle(pa: number): { bg: string; border: string; color: string } {
+  if (pa >= 15) return { bg: '#ecfdf5', border: '#6ee7b7', color: '#047857' };
+  if (pa >= 10) return { bg: '#f0f9ff', border: '#7dd3fc', color: '#0369a1' };
+  if (pa > 0) return { bg: '#eff6ff', border: '#bfdbfe', color: '#1d4ed8' };
+  return { bg: '#f1f5f9', border: '#cbd5e1', color: '#475569' };
 }
 
 function OeeWaterfallCard({ title, lineKpi }: { title: string; lineKpi?: LineKpi }) {
@@ -203,6 +239,7 @@ function AdviceCard({
 export function AnalyticsModal() {
   const activeModal = useBakeryStore((s) => s.activeModal);
   const simSnapshot = useBakeryStore((s) => s.simSnapshot);
+  const simTimeSec = useBakeryStore((s) => s.simTimeSec);
   const deviationLog = useBakeryStore((s) => s.deviationLog);
   const auditScores = useBakeryStore((s) => s.auditScores);
   const demandRoti = useBakeryStore((s) => s.demandRoti);
@@ -334,7 +371,16 @@ export function AnalyticsModal() {
         {/* Tab Body */}
         <div
           className="panel-body"
-          style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}
+          style={{
+            padding: 16,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 14,
+            flex: 1,
+            minHeight: 0,
+            overflowY: 'auto',
+            overflowX: 'hidden',
+          }}
         >
           {/* TAB 1: OEE & TREN LIVE */}
           {tab === 'oee' && (
@@ -663,6 +709,149 @@ export function AnalyticsModal() {
                       Estimasi Nilai Produksi dikurangi Kerugian Scrap
                     </div>
                   </div>
+                </div>
+              </div>
+
+              {/* Live Room Climate Monitor (HVAC) */}
+              <div>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: 8,
+                    marginBottom: 8,
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      fontSize: 11,
+                      fontWeight: 700,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.04em',
+                      color: '#334155',
+                    }}
+                  >
+                    <Thermometer size={14} color="#0284c7" />
+                    <span>Monitor Suhu, RH &amp; Tekanan Ruangan (HVAC)</span>
+                  </div>
+                  <span style={{ fontSize: 10.5, color: '#64748b' }}>
+                    Kaskade Positif: White (+15 Pa) &rarr; Grey (+10 Pa) &rarr; Filling / FG (+8 Pa) &rarr; Black / QC (+5 Pa) &rarr; Luar (0 Pa)
+                  </span>
+                </div>
+
+                <div
+                  style={{
+                    borderRadius: 10,
+                    border: '1px solid #e2e8f0',
+                    background: '#ffffff',
+                    overflowX: 'auto',
+                  }}
+                >
+                  <table className="data-table" style={{ fontSize: 11.5 }}>
+                    <thead>
+                      <tr>
+                        <th>Ruangan &amp; Zona</th>
+                        <th>AHU / Filter</th>
+                        <th style={{ textAlign: 'right' }}>Suhu (°C)</th>
+                        <th style={{ textAlign: 'right' }}>RH (%)</th>
+                        <th style={{ textAlign: 'center' }}>Tekanan (Pa)</th>
+                        <th style={{ textAlign: 'center' }}>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {FACILITY_CONFIG.roomClimateTargets.map((target, idx) => {
+                        const live = computeLiveClimate(target, idx, simTimeSec);
+                        const pressureStyle = getPressureStyle(target.pressurePa);
+                        const zoneColor = ZONE_COLORS[target.zone];
+                        return (
+                          <tr key={target.id}>
+                            <td style={{ verticalAlign: 'middle' }}>
+                              <div style={{ fontWeight: 600, color: '#0f172a', lineHeight: 1.3 }}>
+                                {target.roomName}
+                              </div>
+                              <div
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 5,
+                                  fontSize: 10.5,
+                                  color: '#64748b',
+                                  marginTop: 2,
+                                }}
+                              >
+                                <span
+                                  style={{
+                                    width: 7,
+                                    height: 7,
+                                    borderRadius: 2,
+                                    background: zoneColor,
+                                    border: '1px solid rgba(15,23,42,0.16)',
+                                    flexShrink: 0,
+                                  }}
+                                />
+                                <span>{ZONE_BADGE_LABELS[target.zone]}</span>
+                              </div>
+                            </td>
+                            <td style={{ verticalAlign: 'middle' }}>
+                              <span style={{ fontWeight: 600, color: '#0f172a' }}>
+                                {target.ahuCode}
+                              </span>
+                              <span style={{ color: '#94a3b8' }}> &middot; </span>
+                              <span style={{ color: '#475569' }}>{target.filterClass}</span>
+                            </td>
+                            <td style={{ textAlign: 'right', verticalAlign: 'middle', whiteSpace: 'nowrap' }}>
+                              <div className="tabular-nums" style={{ fontWeight: 700, color: '#0f172a' }}>
+                                {formatNumberId(live.tempC, 1)} °C
+                              </div>
+                              <div className="tabular-nums" style={{ fontSize: 10, color: '#64748b' }}>
+                                Target {formatNumberId(target.tempMinC, 0)}–{formatNumberId(target.tempMaxC, 0)} °C
+                              </div>
+                            </td>
+                            <td style={{ textAlign: 'right', verticalAlign: 'middle', whiteSpace: 'nowrap' }}>
+                              <div className="tabular-nums" style={{ fontWeight: 700, color: '#0f172a' }}>
+                                {formatNumberId(live.rhPct, 1)}%
+                              </div>
+                              <div className="tabular-nums" style={{ fontSize: 10, color: '#64748b' }}>
+                                Target {formatNumberId(target.rhMinPct, 0)}–{formatNumberId(target.rhMaxPct, 0)}%
+                              </div>
+                            </td>
+                            <td style={{ textAlign: 'center', verticalAlign: 'middle', whiteSpace: 'nowrap' }}>
+                              <span
+                                className="badge tabular-nums"
+                                style={{
+                                  background: pressureStyle.bg,
+                                  border: `1px solid ${pressureStyle.border}`,
+                                  color: pressureStyle.color,
+                                  fontWeight: 700,
+                                  fontSize: 11,
+                                  padding: '2px 8px',
+                                }}
+                              >
+                                {formatPressurePa(target.pressurePa)}
+                              </span>
+                            </td>
+                            <td style={{ textAlign: 'center', verticalAlign: 'middle', whiteSpace: 'nowrap' }}>
+                              <span
+                                className="badge badge-ok"
+                                style={{
+                                  fontSize: 10,
+                                  letterSpacing: '0.03em',
+                                  padding: '2px 8px',
+                                }}
+                              >
+                                TERKENDALI
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
               </div>
             </>

@@ -6,13 +6,11 @@ import { usePerfStore } from '../perfStore';
 import { useBakeryStore } from '../store';
 import type { WallOpeningDef, WallSegmentDef } from '../types';
 import {
-  getDiamondTreadplatePbr,
   getEpoxyFloorPbr,
   getSandwichPanelPbr,
 } from './pbrTextures';
 import {
   getAuthorityPlaqueTexture,
-  getHazardStripeTexture,
   getLabelTexture,
   getSafetyPlacardTexture,
   type AuthorityPlaqueTone,
@@ -879,8 +877,6 @@ export function Building() {
     () => getEpoxyFloorPbr(MATERIAL_PALETTE.floorPersonnel, 13, 2),
     []
   );
-  const utilityTreadPbr = useMemo(() => getDiamondTreadplatePbr(16, 3), []);
-  const hazardTex = useMemo(() => getHazardStripeTexture(8, 1), []);
 
   return (
     <group name="factory-building">
@@ -928,25 +924,6 @@ export function Building() {
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[4, 0, 40]} receiveShadow>
         <planeGeometry args={[8, 8]} />
         <meshStandardMaterial color={MATERIAL_PALETTE.floorWaste} roughness={0.78} />
-      </mesh>
-
-      {/* South Utility Equipment Pad with Diamond Treadplate Steel Deck (X: 12..56, Z: 45..51) */}
-      <mesh position={[34, 0.03, 48]} receiveShadow>
-        <boxGeometry args={[44, 0.08, 6]} />
-        <meshStandardMaterial
-          color={MATERIAL_PALETTE.floorUtility}
-          bumpMap={utilityTreadPbr.bumpMap}
-          bumpScale={0.036}
-          roughnessMap={utilityTreadPbr.roughnessMap}
-          roughness={0.56}
-          metalness={0.45}
-          envMapIntensity={1.1}
-        />
-      </mesh>
-      {/* Safety curb strip along utility pad front */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[34, 0.075, 45.1]}>
-        <planeGeometry args={[44, 0.2]} />
-        <meshStandardMaterial map={hazardTex} roughness={0.6} />
       </mesh>
 
       {/* West & East Loading Dock Aprons */}

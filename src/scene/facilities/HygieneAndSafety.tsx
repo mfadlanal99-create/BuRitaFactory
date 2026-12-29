@@ -51,12 +51,13 @@ interface HazardSignSpec {
 }
 
 const ISO_HAZARD_SIGNS: HazardSignSpec[] = [
-  { id: 'hz-mdp', kind: 'high_voltage', position: [48.5, 1.9, 45.9], rotationY: 0, withPost: true },
-  { id: 'hz-boiler', kind: 'hot_surface', position: [17.5, 1.9, 45.9], rotationY: 0, withPost: true },
+  { id: 'hz-boiler', kind: 'hot_surface', position: [16.2, 1.65, 50.55], rotationY: 0, withPost: true },
   { id: 'hz-kettle', kind: 'hot_surface', position: [30.4, 2.0, 35.8], rotationY: Math.PI },
   { id: 'hz-oven', kind: 'hot_surface', position: [35.2, 2.3, 10.6], rotationY: 0, withPost: true },
   { id: 'hz-steamer', kind: 'hot_surface', position: [35.2, 2.3, 24.6], rotationY: 0, withPost: true },
-  { id: 'hz-genset', kind: 'noise_genset', position: [42.2, 1.9, 45.9], rotationY: 0, withPost: true },
+  { id: 'hz-trf', kind: 'high_voltage', position: [48.8, 1.65, 50.68], rotationY: 0, withPost: true },
+  { id: 'hz-mdp', kind: 'high_voltage', position: [53.45, 1.65, 50.68], rotationY: 0, withPost: true },
+  { id: 'hz-genset', kind: 'noise_genset', position: [56.0, 1.65, 50.68], rotationY: 0, withPost: true },
 ];
 
 function InstancedTexturedQuads({

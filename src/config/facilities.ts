@@ -2,11 +2,17 @@ import type {
   AirlockDef,
   AirPressureArrowDef,
   BaitStationDef,
+  CableTrayDef,
   DrainDef,
+  ElectricalPanelDef,
   FacilityConfig,
+  FirePipeDef,
   FlowPathDef,
+  HvacDiffuserDef,
+  HvacDuctDef,
   HygieneFixtureDef,
   IltDef,
+  RoomClimateTarget,
   SafetyItemDef,
   StorageRackDef,
   UtilityEquipmentDef,
@@ -140,22 +146,22 @@ const FIRST_AID_KITS: SafetyItemDef[] = [
   { id: 'p3k-sup', code: 'P3K-04', kind: 'p3k', position: [44.8, 1.5, 36.8], rotationY: Math.PI / 2, area: 'Ruang Supervisor' },
 ];
 
-// 100% strictly 90° orthogonal tiered Overhead Utility Pipe Rack (Main Spine Z=18.6, South Header Z=35.0..35.6)
-// Elevations: Steam Y=3.45m, Air Y=3.30m, Refrigeration Y=3.15m, Water Y=3.00m
+// 100% strictly 90° orthogonal Above-Ceiling MEP Utility Pipe Rack (ceiling = 5.80m)
+// Elevations: Water WTP/RO Y=4.85m, Refrigeration Y=4.95m, Compressed Air Y=5.02m, Steam Y=5.10m
+// Source origins match K3-segregated South Utility Compound bays (Z=45.6..50.6).
 const UTILITY_PIPES: UtilityPipeDef[] = [
-  // 1. STEAM (Red #DC2626) at Y = 3.45 m
+  // 1. STEAM (Red #DC2626) at Y = 5.10 m — from BOIL-01 (X=16.2, Z=48.2)
   {
     id: 'pipe-steam-main',
     utility: 'steam',
     label: 'Steam Boiler Header (2,2 bar) → Tunnel Steamer B7',
     radius: 0.11,
     points: [
-      [17.5, 1.5, 47.0],
-      [17.5, 3.45, 47.0],
-      [17.5, 3.45, 35.4],
-      [30.4, 3.45, 35.4],
-      [35.2, 3.45, 35.4],
-      [35.2, 3.45, 23.0],
+      [16.2, 1.6, 48.2],
+      [16.2, 5.1, 48.2],
+      [16.2, 5.1, 35.4],
+      [35.2, 5.1, 35.4],
+      [35.2, 5.1, 23.0],
       [35.2, 1.8, 23.0],
     ],
   },
@@ -165,24 +171,24 @@ const UTILITY_PIPES: UtilityPipeDef[] = [
     label: 'Steam Drop → Kettle Filling F2',
     radius: 0.085,
     points: [
-      [30.4, 3.45, 35.4],
-      [30.4, 3.45, 32.8],
+      [30.4, 5.1, 35.4],
+      [30.4, 5.1, 32.8],
       [30.4, 1.5, 32.8],
     ],
   },
 
-  // 2. COMPRESSED AIR (Yellow #EAB308) at Y = 3.30 m — Main Spine Z=18.6
+  // 2. COMPRESSED AIR (Yellow #EAB308) at Y = 5.02 m — from CMP-01 (X=22.6, Z=48.2), Main Spine Z=18.6
   {
     id: 'pipe-air-main',
     utility: 'air',
     label: 'Udara Tekan Main Spine (6 bar) → Metal Detector B10',
     radius: 0.085,
     points: [
-      [23.5, 1.5, 47.0],
-      [23.5, 3.3, 47.0],
-      [23.5, 3.3, 18.6],
-      [48.2, 3.3, 18.6],
-      [48.2, 3.3, 26.6],
+      [22.6, 1.6, 48.2],
+      [22.6, 5.02, 48.2],
+      [22.6, 5.02, 18.6],
+      [48.2, 5.02, 18.6],
+      [48.2, 5.02, 26.6],
       [48.2, 1.5, 26.6],
     ],
   },
@@ -192,9 +198,9 @@ const UTILITY_PIPES: UtilityPipeDef[] = [
     label: 'Udara Tekan Cabang Barat → R4/R5/R7 Roti',
     radius: 0.07,
     points: [
-      [23.5, 3.3, 18.6],
-      [19.2, 3.3, 18.6],
-      [19.2, 3.3, 8.8],
+      [22.6, 5.02, 18.6],
+      [19.2, 5.02, 18.6],
+      [19.2, 5.02, 8.8],
       [19.2, 1.5, 8.8],
     ],
   },
@@ -204,8 +210,8 @@ const UTILITY_PIPES: UtilityPipeDef[] = [
     label: 'Udara Tekan Drop → Encruster B4',
     radius: 0.065,
     points: [
-      [24.8, 3.3, 18.6],
-      [24.8, 3.3, 23.0],
+      [24.8, 5.02, 18.6],
+      [24.8, 5.02, 23.0],
       [24.8, 1.6, 23.0],
     ],
   },
@@ -215,8 +221,8 @@ const UTILITY_PIPES: UtilityPipeDef[] = [
     label: 'Udara Tekan Drop → HFFS R14',
     radius: 0.065,
     points: [
-      [42.8, 3.3, 18.6],
-      [42.8, 3.3, 14.0],
+      [42.8, 5.02, 18.6],
+      [42.8, 5.02, 14.0],
       [42.8, 1.8, 14.0],
     ],
   },
@@ -226,8 +232,8 @@ const UTILITY_PIPES: UtilityPipeDef[] = [
     label: 'Udara Tekan Drop → Metal Detector R15',
     radius: 0.065,
     points: [
-      [46.3, 3.3, 18.6],
-      [46.3, 3.3, 14.0],
+      [46.3, 5.02, 18.6],
+      [46.3, 5.02, 14.0],
       [46.3, 1.5, 14.0],
     ],
   },
@@ -237,25 +243,24 @@ const UTILITY_PIPES: UtilityPipeDef[] = [
     label: 'Udara Tekan Drop → HFFS Bakpao B9b',
     radius: 0.065,
     points: [
-      [44.4, 3.3, 18.6],
-      [44.4, 3.3, 26.6],
+      [44.4, 5.02, 18.6],
+      [44.4, 5.02, 26.6],
       [44.4, 1.7, 26.6],
     ],
   },
 
-  // 3. REFRIGERATION (Cyan-Green #10B981) at Y = 3.15 m — South Header Z=35.0
+  // 3. REFRIGERATION (Cyan-Green #10B981) at Y = 4.95 m — from CHL-01 (X=30.1, Z=48.2), South Header Z=35.0
   {
     id: 'pipe-refrig-main',
     utility: 'refrigeration',
     label: 'Refrigerasi / Glycol Header → FG Cold Storage',
     radius: 0.1,
     points: [
-      [29.5, 1.5, 47.0],
-      [29.5, 3.15, 47.0],
-      [29.5, 3.15, 35.0],
-      [46.5, 3.15, 35.0],
-      [55.0, 3.15, 35.0],
-      [55.0, 3.15, 24.0],
+      [30.1, 1.6, 48.2],
+      [30.1, 4.95, 48.2],
+      [30.1, 4.95, 35.0],
+      [55.0, 4.95, 35.0],
+      [55.0, 4.95, 24.0],
       [55.0, 2.2, 24.0],
     ],
   },
@@ -265,9 +270,9 @@ const UTILITY_PIPES: UtilityPipeDef[] = [
     label: 'Refrigerasi Cabang Barat → Cold Storage RM',
     radius: 0.085,
     points: [
-      [29.5, 3.15, 35.0],
-      [8.8, 3.15, 35.0],
-      [8.8, 3.15, 20.0],
+      [30.1, 4.95, 35.0],
+      [8.8, 4.95, 35.0],
+      [8.8, 4.95, 20.0],
       [8.8, 2.2, 20.0],
     ],
   },
@@ -277,8 +282,8 @@ const UTILITY_PIPES: UtilityPipeDef[] = [
     label: 'Refrigerasi Drop → Blast Chiller F3',
     radius: 0.075,
     points: [
-      [27.2, 3.15, 35.0],
-      [27.2, 3.15, 32.8],
+      [27.2, 4.95, 35.0],
+      [27.2, 4.95, 32.8],
       [27.2, 2.2, 32.8],
     ],
   },
@@ -288,25 +293,25 @@ const UTILITY_PIPES: UtilityPipeDef[] = [
     label: 'Refrigerasi Drop → Blast Freezer Spiral B9a',
     radius: 0.085,
     points: [
-      [46.5, 3.15, 35.0],
-      [46.5, 3.15, 22.0],
-      [48.4, 3.15, 22.0],
-      [48.4, 2.4, 22.0],
+      [46.5, 4.95, 35.0],
+      [46.5, 4.95, 20.2],
+      [48.4, 4.95, 20.2],
+      [48.4, 2.4, 20.2],
     ],
   },
 
-  // 4. WATER WTP / RO (Blue #2563EB) at Y = 3.00 m — South Header Z=35.6
+  // 4. WATER WTP / RO (Blue #2563EB) at Y = 4.85 m — from TANK-RO (X=39.6, Z=48.4), South Header Z=35.6
   {
     id: 'pipe-water-main',
     utility: 'water',
     label: 'Air WTP / RO Header Barat → Airlocks, QC Lab & Wash Grey',
     radius: 0.09,
     points: [
-      [35.5, 1.5, 47.0],
-      [35.5, 3.0, 47.0],
-      [35.5, 3.0, 35.6],
-      [16.5, 3.0, 35.6],
-      [16.5, 3.0, 33.4],
+      [39.6, 1.6, 48.4],
+      [39.6, 4.85, 48.4],
+      [39.6, 4.85, 35.6],
+      [16.5, 4.85, 35.6],
+      [16.5, 4.85, 33.4],
       [16.5, 1.4, 33.4],
     ],
   },
@@ -316,10 +321,8 @@ const UTILITY_PIPES: UtilityPipeDef[] = [
     label: 'Air WTP / RO Cabang Utara → Mixer B2 & Mixer R2',
     radius: 0.075,
     points: [
-      [18.4, 3.0, 35.6],
-      [18.4, 3.0, 21.8],
-      [18.4, 3.0, 8.8],
-      [18.4, 3.0, 5.2],
+      [18.4, 4.85, 35.6],
+      [18.4, 4.85, 5.2],
       [18.4, 1.8, 5.2],
     ],
   },
@@ -329,7 +332,7 @@ const UTILITY_PIPES: UtilityPipeDef[] = [
     label: 'Air WTP / RO Drop → Mixer Bakpao B2',
     radius: 0.065,
     points: [
-      [18.4, 3.0, 21.8],
+      [18.4, 4.85, 21.8],
       [18.4, 1.6, 21.8],
     ],
   },
@@ -339,9 +342,9 @@ const UTILITY_PIPES: UtilityPipeDef[] = [
     label: 'Air WTP / RO Cabang Timur → Airlock White & Wash White',
     radius: 0.08,
     points: [
-      [35.5, 3.0, 35.6],
-      [48.0, 3.0, 35.6],
-      [48.0, 3.0, 33.4],
+      [39.6, 4.85, 35.6],
+      [48.0, 4.85, 35.6],
+      [48.0, 4.85, 33.4],
       [48.0, 1.4, 33.4],
     ],
   },
@@ -592,16 +595,37 @@ const AIR_PRESSURE_ARROWS: AirPressureArrowDef[] = [
   { id: 'ap-g-al', fromZone: 'Grey', toZone: 'Airlock', fromPa: 10, toPa: 5, position: [21.6, 3.2, 36.0], direction: [0, 0, 1] },
 ];
 
+// K3-Segregated South Utility Compound (Z=45.6..50.6, strictly clear of EXIT-08 X=12.0, EXIT-09 X=26.4, EXIT-11 X=45.6, Evac Spine Z=51.8)
+// Plus Above-Ceiling AHU Penthouse Platforms (Y=5.25m, Z=37.5) & Isolated TPS Limbah Bins.
 const EQUIPMENT_UNITS: UtilityEquipmentDef[] = [
-  { id: 'ut-boiler', code: 'BLR-01', name: 'Boiler Steam Generator', kind: 'boiler', position: [17.5, 0, 47.6], size: [3.2, 2.2, 2.6], color: '#475569', label: 'STEAM 2,2 bar' },
-  { id: 'ut-comp', code: 'CMP-01', name: 'Kompresor + Air Dryer', kind: 'compressor', position: [23.5, 0, 47.6], size: [2.8, 1.8, 1.9], color: '#2563EB', label: 'UDARA 6 bar' },
-  { id: 'ut-chiller', code: 'CHL-01', name: 'Chiller Unit & Glycol Tank', kind: 'chiller', position: [29.5, 0, 47.6], size: [3.8, 2.2, 2.4], color: '#059669', label: 'WATER CHILLER' },
-  { id: 'ut-wtp', code: 'WTP-01', name: 'WTP / RO Food-Grade', kind: 'wtp', position: [35.5, 0, 47.6], size: [3.4, 2.0, 2.4], color: '#0284C7', label: 'WTP / RO' },
-  { id: 'ut-genset', code: 'GEN-01', name: 'Genset Cadangan 500 kVA', kind: 'genset', position: [42.2, 0, 47.6], size: [4.2, 2.1, 2.2], color: '#D97706', label: 'GENSET 500 kVA' },
-  { id: 'ut-panel', code: 'MDP-01', name: 'Panel Listrik Utama (MDP)', kind: 'electrical_panel', position: [48.5, 0, 47.4], size: [3.0, 1.2, 2.1], color: '#334155', label: 'PANEL MDP' },
-  // Roof / mezzanine AHU units
-  { id: 'ut-ahu-w', code: 'AHU-W1', name: 'AHU High Care HEPA (+15 Pa)', kind: 'ahu', position: [44.0, 6.0, 16.0], size: [4.5, 2.6, 2.0], color: '#10B981', label: 'AHU WHITE +15Pa' },
-  { id: 'ut-ahu-g', code: 'AHU-G1', name: 'AHU Grey Medium Care (+10 Pa)', kind: 'ahu', position: [24.0, 6.0, 16.0], size: [4.0, 2.4, 1.8], color: '#F59E0B', label: 'AHU GREY +10Pa' },
+  // Bay 1 — Boiler & Steam (X=13.8..19.4, Z=45.6..50.6)
+  { id: 'ut-boiler', code: 'BOIL-01', name: 'Steam Boiler 1.5 T/h', kind: 'boiler', bay: 'boiler', subtitle: '2,2 bar · Food-Grade Steam', position: [16.2, 0, 48.2], size: [3.0, 2.4, 2.4], color: '#475569', label: 'BOIL-01 · 1.5T/h' },
+  { id: 'ut-fuel', code: 'FUEL-01', name: 'Tangki Solar/Gas Bunded', kind: 'fuel_tank', bay: 'boiler', subtitle: 'Double-Wall Bund 2.500 L', position: [18.6, 0, 48.4], size: [1.3, 1.8, 1.8], color: '#B45309', label: 'FUEL-01 · BUND' },
+
+  // Bay 2A — Compressed Air (X=20.4..24.8, Z=45.6..50.6)
+  { id: 'ut-comp', code: 'CMP-01', name: 'Oil-Free Screw Compressor + Dryer', kind: 'compressor', bay: 'air_chiller', subtitle: '6 bar + Air Receiver', position: [22.6, 0, 48.2], size: [3.2, 2.0, 1.9], color: '#2563EB', label: 'CMP-01 · 6 bar' },
+
+  // Bay 2B — Chiller Plant (X=28.0..32.2, Z=45.6..50.6)
+  { id: 'ut-chiller', code: 'CHL-01', name: 'Water Chiller 120 kW + Glycol Buffer', kind: 'chiller', bay: 'air_chiller', subtitle: 'Glycol −5 °C / Process 2 °C', position: [30.1, 0, 48.2], size: [3.6, 2.4, 2.2], color: '#059669', label: 'CHL-01 · 120 kW' },
+
+  // Bay 3 — WTP / RO & Tank Farm + Rumah Pompa Hidran (X=33.0..43.8, Z=45.6..50.6)
+  { id: 'ut-tank-raw', code: 'TANK-RAW', name: 'Raw Water Tank 30 m³', kind: 'water_tank_raw', bay: 'water_fire', subtitle: 'Cadangan Air Baku PDAM', position: [34.4, 0, 48.4], size: [1.9, 1.9, 3.2], color: '#0369A1', label: 'RAW 30 m³' },
+  { id: 'ut-wtp', code: 'WTP-01', name: 'WTP / RO Skid & UV Sterilizer', kind: 'wtp', bay: 'water_fire', subtitle: 'Food-Grade RO + UV', position: [37.0, 0, 48.2], size: [2.6, 2.2, 2.0], color: '#0284C7', label: 'WTP / RO + UV' },
+  { id: 'ut-tank-ro', code: 'TANK-RO', name: 'Stainless RO Tank 20 m³', kind: 'water_tank_ro', bay: 'water_fire', subtitle: 'SUS 304 Food-Grade', position: [39.6, 0, 48.4], size: [1.8, 1.8, 3.0], color: '#CBD5E1', label: 'RO 20 m³' },
+  { id: 'ut-tank-fire', code: 'TANK-FIRE', name: 'Fire Reserve Tank 50 m³', kind: 'water_tank_fire', bay: 'water_fire', subtitle: 'NFPA Hydrant Reserve', position: [41.8, 0, 48.6], size: [2.0, 2.0, 3.4], color: '#DC2626', label: 'FIRE 50 m³' },
+  { id: 'ut-fpump', code: 'FPUMP-01', name: 'Rumah Pompa Hidran (E/D/J)', kind: 'fire_pump', bay: 'water_fire', subtitle: 'Electric + Diesel + Jockey', position: [43.5, 0, 47.0], size: [1.2, 1.6, 2.1], color: '#B91C1C', label: 'FIRE PUMP' },
+
+  // Bay 4 — Gardu Listrik Terpisah & Berpagar (X=47.4..58.6, Z=45.6..50.6) — terpisah oleh EXIT-11 (X=45.6)
+  { id: 'ut-trf', code: 'TRF-01', name: 'Gardu Trafo PLN 630 kVA', kind: 'transformer', bay: 'electrical', subtitle: '20 kV / 400 V Oil-Cooled', position: [48.8, 0, 48.4], size: [2.4, 2.2, 2.5], color: '#475569', label: 'TRAFO 630 kVA' },
+  { id: 'ut-panel', code: 'MDP-01', name: 'Panel LVMDP Utama', kind: 'panel', bay: 'electrical', subtitle: '1000A Main Switchgear', position: [51.8, 0, 47.6], size: [2.8, 2.2, 1.2], color: '#334155', label: 'LVMDP 1000A' },
+  { id: 'ut-genset', code: 'GEN-01', name: 'Silent Genset 500 kVA', kind: 'genset', bay: 'electrical', subtitle: 'Acoustic Hood + AMF/ATS', position: [56.0, 0, 48.2], size: [4.4, 2.2, 2.4], color: '#D97706', label: 'GENSET 500 kVA' },
+
+  // Above-Ceiling AHU Plant Units (Steel Penthouse Platforms at Y=5.25m, Z=37.5)
+  { id: 'ut-ahu-01', code: 'AHU-GREY', name: 'AHU-01 Medium Care (+10 Pa)', kind: 'ahu', bay: 'hvac', subtitle: '22–24 °C · RH 55–60% · F8', position: [22.0, 5.25, 37.5], size: [3.4, 1.8, 1.6], color: '#F59E0B', label: 'AHU-GREY +10Pa' },
+  { id: 'ut-ahu-02', code: 'AHU-FILL', name: 'AHU-02 Dapur Filling (+8 Pa)', kind: 'ahu', bay: 'hvac', subtitle: '20–22 °C · RH 50–55% · F8', position: [31.0, 5.25, 37.5], size: [3.2, 1.8, 1.6], color: '#D97706', label: 'AHU-FILL +8Pa' },
+  { id: 'ut-ahu-03', code: 'AHU-WHITE', name: 'AHU-03 High Care HEPA H13 (+15 Pa)', kind: 'ahu', bay: 'hvac', subtitle: '18–20 °C · RH 50–55% · HEPA H13', position: [44.0, 5.25, 37.5], size: [4.0, 2.0, 1.8], color: '#10B981', label: 'AHU-WHITE +15Pa' },
+  { id: 'ut-ahu-04', code: 'AHU-WH', name: 'AHU-04 RM/FG Dehumidifier & Personnel AC', kind: 'ahu', bay: 'hvac', subtitle: 'Dry Warehouse & QC Lab', position: [10.5, 5.25, 37.5], size: [3.2, 1.8, 1.6], color: '#3B82F6', label: 'AHU-WH · DEHUM' },
+
   // Segregated waste bins inside TPS SW corner
   { id: 'tps-org', code: 'TPS-ORG', name: 'Bak Limbah Organik', kind: 'tps_bin', position: [1.8, 0, 39.2], size: [1.3, 1.1, 1.1], color: '#16A34A', label: 'ORGANIK' },
   { id: 'tps-anorg', code: 'TPS-ANR', name: 'Bak Limbah Anorganik', kind: 'tps_bin', position: [1.8, 0, 40.9], size: [1.3, 1.1, 1.1], color: '#EAB308', label: 'ANORGANIK' },
@@ -620,6 +644,490 @@ const STORAGE_RACKS: StorageRackDef[] = [
   { id: 'rk-fg-f', code: 'FG-F-01', kind: 'fg_freezer', position: [55.2, 0, 22.8], size: [3.8, 1.4, 3.2], levels: 2, bays: 3, palletFillRatio: 0.7, tempLabel: '≤ −18 °C' },
 ];
 
+// Wall-mounted Sub-Distribution Panels (SDP) per hygiene zone + Machine Local Control Panels (LCP)
+const ELECTRICAL_PANELS: ElectricalPanelDef[] = [
+  { id: 'ep-lvmdp', code: 'MDP-01', name: 'Panel LVMDP Utama', kind: 'lvmdp', position: [51.8, 1.1, 47.6], rotationY: 0, zone: 'utilities', ratingAmp: '1000A' },
+  // Zone SDPs flush to interior partition walls
+  { id: 'ep-sdp-rm', code: 'SDP-RM', name: 'Panel Distribusi Gudang RM', kind: 'sdp', position: [13.75, 1.45, 14.2], rotationY: -Math.PI / 2, zone: 'black', ratingAmp: '250A' },
+  { id: 'ep-sdp-grey', code: 'SDP-GREY', name: 'Panel Distribusi Produksi Grey', kind: 'sdp', position: [14.25, 1.45, 14.2], rotationY: Math.PI / 2, zone: 'grey', ratingAmp: '400A' },
+  { id: 'ep-sdp-fill', code: 'SDP-FILL', name: 'Panel Distribusi Dapur Filling', kind: 'sdp', position: [24.25, 1.45, 34.5], rotationY: Math.PI / 2, zone: 'filling', ratingAmp: '200A' },
+  { id: 'ep-sdp-white', code: 'SDP-WHITE', name: 'Panel Distribusi High Care White', kind: 'sdp', position: [36.3, 1.45, 16.5], rotationY: Math.PI / 2, zone: 'white', ratingAmp: '400A' },
+  { id: 'ep-sdp-fg', code: 'SDP-FG', name: 'Panel Distribusi Gudang FG', kind: 'sdp', position: [52.25, 1.45, 10.5], rotationY: Math.PI / 2, zone: 'fg', ratingAmp: '250A' },
+  { id: 'ep-sdp-pers', code: 'SDP-PERS', name: 'Panel Distribusi Personel & QC Lab', kind: 'sdp', position: [44.85, 1.45, 39.8], rotationY: Math.PI / 2, zone: 'personnel', ratingAmp: '160A' },
+  // Machine Local Control Panels (LCP)
+  { id: 'ep-lcp-mixer', code: 'LCP-MIXER', name: 'LCP Spiral Mixer R2', kind: 'lcp', position: [18.5, 1.35, 3.3], rotationY: 0, zone: 'grey', ratingAmp: '100A' },
+  { id: 'ep-lcp-oven', code: 'LCP-OVEN', name: 'LCP Tunnel Oven R10', kind: 'lcp', position: [32.8, 1.35, 7.2], rotationY: 0, zone: 'grey', ratingAmp: '250A' },
+  { id: 'ep-lcp-steamer', code: 'LCP-STEAMER', name: 'LCP Tunnel Steamer B7', kind: 'lcp', position: [33.2, 1.35, 21.4], rotationY: 0, zone: 'grey', ratingAmp: '160A' },
+  { id: 'ep-lcp-pack-r', code: 'LCP-PACK-R', name: 'LCP HFFS Roti R14', kind: 'lcp', position: [42.8, 1.35, 12.6], rotationY: 0, zone: 'white', ratingAmp: '63A' },
+  { id: 'ep-lcp-pack-b', code: 'LCP-PACK-B', name: 'LCP HFFS Bakpao B9b', kind: 'lcp', position: [44.4, 1.35, 28.0], rotationY: Math.PI, zone: 'white', ratingAmp: '63A' },
+  { id: 'ep-lcp-freezer', code: 'LCP-FREEZER', name: 'LCP Blast Freezer B9a', kind: 'lcp', position: [49.8, 1.35, 17.6], rotationY: Math.PI, zone: 'white', ratingAmp: '200A' },
+];
+
+// 100% strictly 90° orthogonal Above-Ceiling Electrical Cable Trays at Y = 4.65 m
+const CABLE_TRAYS: CableTrayDef[] = [
+  {
+    id: 'ct-main-feeder',
+    label: 'Feeder Utama LVMDP-01 → Spine Z=35.8 & Z=18.0',
+    width: 0.5,
+    points: [
+      [51.8, 2.2, 47.6],
+      [51.8, 4.65, 47.6],
+      [51.8, 4.65, 35.8],
+      [51.8, 4.65, 18.0],
+    ],
+  },
+  {
+    id: 'ct-spine-ew',
+    label: 'Main Cable Tray Spine E–W (Z=18.0)',
+    width: 0.45,
+    points: [
+      [51.8, 4.65, 18.0],
+      [13.75, 4.65, 18.0],
+    ],
+  },
+  {
+    id: 'ct-spine-south',
+    label: 'South Distribution Cable Tray Spine (Z=35.8)',
+    width: 0.35,
+    points: [
+      [51.8, 4.65, 35.8],
+      [24.25, 4.65, 35.8],
+    ],
+  },
+  {
+    id: 'ct-sdp-rm',
+    label: 'Branch Tray → SDP-RM',
+    width: 0.25,
+    points: [
+      [13.75, 4.65, 18.0],
+      [13.75, 4.65, 14.2],
+      [13.75, 2.0, 14.2],
+    ],
+  },
+  {
+    id: 'ct-sdp-grey',
+    label: 'Branch Tray → SDP-GREY',
+    width: 0.25,
+    points: [
+      [14.25, 4.65, 18.0],
+      [14.25, 4.65, 14.2],
+      [14.25, 2.0, 14.2],
+    ],
+  },
+  {
+    id: 'ct-sdp-fill',
+    label: 'Branch Tray → SDP-FILL',
+    width: 0.22,
+    points: [
+      [24.25, 4.65, 35.8],
+      [24.25, 4.65, 34.5],
+      [24.25, 2.0, 34.5],
+    ],
+  },
+  {
+    id: 'ct-sdp-white',
+    label: 'Branch Tray → SDP-WHITE',
+    width: 0.25,
+    points: [
+      [36.3, 4.65, 18.0],
+      [36.3, 4.65, 16.5],
+      [36.3, 2.0, 16.5],
+    ],
+  },
+  {
+    id: 'ct-sdp-fg',
+    label: 'Branch Tray → SDP-FG',
+    width: 0.25,
+    points: [
+      [51.8, 4.65, 18.0],
+      [52.25, 4.65, 18.0],
+      [52.25, 4.65, 10.5],
+      [52.25, 2.0, 10.5],
+    ],
+  },
+  {
+    id: 'ct-sdp-pers',
+    label: 'Branch Tray → SDP-PERS',
+    width: 0.22,
+    points: [
+      [44.85, 4.65, 35.8],
+      [44.85, 4.65, 39.8],
+      [44.85, 2.0, 39.8],
+    ],
+  },
+  {
+    id: 'ct-lcp-mixer',
+    label: 'Conduit Drop → LCP-MIXER (R2)',
+    width: 0.16,
+    points: [
+      [18.5, 4.65, 18.0],
+      [18.5, 4.65, 3.3],
+      [18.5, 1.9, 3.3],
+    ],
+  },
+  {
+    id: 'ct-lcp-oven',
+    label: 'Conduit Drop → LCP-OVEN (R10)',
+    width: 0.18,
+    points: [
+      [32.8, 4.65, 18.0],
+      [32.8, 4.65, 7.2],
+      [32.8, 1.9, 7.2],
+    ],
+  },
+  {
+    id: 'ct-lcp-steamer',
+    label: 'Conduit Drop → LCP-STEAMER (B7)',
+    width: 0.16,
+    points: [
+      [33.2, 4.65, 18.0],
+      [33.2, 4.65, 21.4],
+      [33.2, 1.9, 21.4],
+    ],
+  },
+  {
+    id: 'ct-lcp-pack-r',
+    label: 'Conduit Drop → LCP-PACK-R (R14)',
+    width: 0.15,
+    points: [
+      [42.8, 4.65, 18.0],
+      [42.8, 4.65, 12.6],
+      [42.8, 1.9, 12.6],
+    ],
+  },
+  {
+    id: 'ct-lcp-pack-b',
+    label: 'Conduit Drop → LCP-PACK-B (B9b)',
+    width: 0.15,
+    points: [
+      [44.4, 4.65, 18.0],
+      [44.4, 4.65, 28.0],
+      [44.4, 1.9, 28.0],
+    ],
+  },
+  {
+    id: 'ct-lcp-freezer',
+    label: 'Conduit Drop → LCP-FREEZER (B9a)',
+    width: 0.18,
+    points: [
+      [49.8, 4.65, 18.0],
+      [49.8, 4.65, 17.6],
+      [49.8, 1.9, 17.6],
+    ],
+  },
+];
+
+// 100% strictly 90° orthogonal Above-Ceiling NFPA Fire Hydrant & Sprinkler Ring Main at Y = 4.45 m
+const FIRE_PIPES: FirePipeDef[] = [
+  {
+    id: 'fire-riser',
+    label: 'NFPA Riser FPUMP-01 → Perimeter Ring Main',
+    radius: 0.09,
+    points: [
+      [43.5, 1.4, 47.0],
+      [43.5, 4.45, 47.0],
+      [43.5, 4.45, 35.2],
+    ],
+  },
+  {
+    id: 'fire-ring-perimeter',
+    label: 'Perimeter Fire Ring Main (Z=2.0 / 35.2, X=2.0 / 58.0)',
+    radius: 0.085,
+    points: [
+      [2.0, 4.45, 35.2],
+      [58.0, 4.45, 35.2],
+      [58.0, 4.45, 2.0],
+      [2.0, 4.45, 2.0],
+      [2.0, 4.45, 35.2],
+    ],
+  },
+  {
+    id: 'fire-cross-main',
+    label: 'Sprinkler Cross-Main (Z=18.4)',
+    radius: 0.065,
+    points: [
+      [2.0, 4.45, 18.4],
+      [58.0, 4.45, 18.4],
+    ],
+  },
+  {
+    id: 'fire-drop-hyd-01',
+    label: 'Drop → HYD-01 (Barat)',
+    radius: 0.06,
+    points: [
+      [2.0, 4.45, 16.0],
+      [0.4, 4.45, 16.0],
+      [0.4, 1.1, 16.0],
+    ],
+  },
+  {
+    id: 'fire-drop-hyd-02',
+    label: 'Drop → HYD-02 (Timur)',
+    radius: 0.06,
+    points: [
+      [58.0, 4.45, 19.0],
+      [59.5, 4.45, 19.0],
+      [59.5, 1.1, 19.0],
+    ],
+  },
+  {
+    id: 'fire-drop-hyd-03',
+    label: 'Drop → HYD-03 (Selatan Utilitas)',
+    radius: 0.06,
+    points: [
+      [25.0, 4.45, 35.2],
+      [25.0, 4.45, 45.4],
+      [25.0, 1.1, 45.4],
+    ],
+  },
+];
+
+// 100% strictly 90° orthogonal Above-Ceiling HVAC Ducting (Supply Y=5.35m, Return Y=5.42m, Exhaust Y=5.30m)
+const HVAC_DUCTS: HvacDuctDef[] = [
+  // AHU-GREY (Medium Care +10 Pa)
+  {
+    id: 'duct-grey-sup-main',
+    label: 'Supply Duct AHU-GREY → Lini Roti & Bakpao',
+    kind: 'supply',
+    width: 0.85,
+    height: 0.45,
+    points: [
+      [22.0, 5.35, 37.5],
+      [22.0, 5.35, 10.5],
+    ],
+  },
+  {
+    id: 'duct-grey-sup-roti',
+    label: 'Supply Branch Grey Roti',
+    kind: 'supply',
+    width: 0.6,
+    height: 0.35,
+    points: [
+      [18.5, 5.35, 10.5],
+      [31.0, 5.35, 10.5],
+    ],
+  },
+  {
+    id: 'duct-grey-sup-bakpao',
+    label: 'Supply Branch Grey Bakpao',
+    kind: 'supply',
+    width: 0.55,
+    height: 0.32,
+    points: [
+      [22.0, 5.35, 23.8],
+      [29.5, 5.35, 23.8],
+    ],
+  },
+  {
+    id: 'duct-grey-ret',
+    label: 'Return Duct AHU-GREY',
+    kind: 'return',
+    width: 0.7,
+    height: 0.38,
+    points: [
+      [21.0, 5.42, 37.5],
+      [21.0, 5.42, 15.0],
+      [26.0, 5.42, 15.0],
+    ],
+  },
+
+  // AHU-FILL (Dapur Filling +8 Pa)
+  {
+    id: 'duct-fill-sup',
+    label: 'Supply Duct AHU-FILL → Dapur Filling',
+    kind: 'supply',
+    width: 0.65,
+    height: 0.35,
+    points: [
+      [31.0, 5.35, 37.5],
+      [31.0, 5.35, 31.8],
+      [33.5, 5.35, 31.8],
+    ],
+  },
+  {
+    id: 'duct-fill-ret',
+    label: 'Return Duct AHU-FILL',
+    kind: 'return',
+    width: 0.5,
+    height: 0.3,
+    points: [
+      [32.0, 5.42, 37.5],
+      [32.0, 5.42, 33.8],
+    ],
+  },
+
+  // AHU-WHITE (High Care HEPA H13 +15 Pa)
+  {
+    id: 'duct-white-sup-main',
+    label: 'Supply Duct AHU-WHITE HEPA H13 → High Care',
+    kind: 'supply',
+    width: 0.95,
+    height: 0.5,
+    points: [
+      [44.0, 5.35, 37.5],
+      [44.0, 5.35, 8.8],
+    ],
+  },
+  {
+    id: 'duct-white-sup-roti',
+    label: 'Supply Branch HEPA White Roti',
+    kind: 'supply',
+    width: 0.65,
+    height: 0.35,
+    points: [
+      [44.0, 5.35, 8.8],
+      [48.5, 5.35, 8.8],
+    ],
+  },
+  {
+    id: 'duct-white-sup-pack',
+    label: 'Supply Branch HEPA Packing Roti',
+    kind: 'supply',
+    width: 0.6,
+    height: 0.32,
+    points: [
+      [44.0, 5.35, 14.0],
+      [48.5, 5.35, 14.0],
+    ],
+  },
+  {
+    id: 'duct-white-sup-bakpao',
+    label: 'Supply Branch HEPA Packing Bakpao',
+    kind: 'supply',
+    width: 0.55,
+    height: 0.32,
+    points: [
+      [44.0, 5.35, 25.0],
+      [48.0, 5.35, 25.0],
+    ],
+  },
+  {
+    id: 'duct-white-ret',
+    label: 'Return Duct AHU-WHITE',
+    kind: 'return',
+    width: 0.75,
+    height: 0.4,
+    points: [
+      [43.0, 5.42, 37.5],
+      [43.0, 5.42, 16.5],
+      [49.0, 5.42, 16.5],
+    ],
+  },
+
+  // AHU-WH (RM/FG Dehumidifier & Personnel/QC Lab AC)
+  {
+    id: 'duct-wh-sup-rm',
+    label: 'Supply Duct AHU-WH → Gudang RM Kering',
+    kind: 'supply',
+    width: 0.7,
+    height: 0.38,
+    points: [
+      [10.5, 5.35, 37.5],
+      [10.5, 5.35, 9.0],
+      [6.8, 5.35, 9.0],
+    ],
+  },
+  {
+    id: 'duct-wh-sup-fg',
+    label: 'Supply Duct AHU-WH → Gudang FG Ambient',
+    kind: 'supply',
+    width: 0.55,
+    height: 0.32,
+    points: [
+      [10.5, 5.35, 35.8],
+      [55.2, 5.35, 35.8],
+      [55.2, 5.35, 11.5],
+    ],
+  },
+  {
+    id: 'duct-wh-sup-qc',
+    label: 'Supply Duct AHU-WH → Koridor & QC Lab',
+    kind: 'supply',
+    width: 0.5,
+    height: 0.3,
+    points: [
+      [10.5, 5.35, 37.5],
+      [10.5, 5.35, 42.4],
+      [34.0, 5.35, 42.4],
+      [34.0, 5.35, 38.6],
+    ],
+  },
+
+  // Local Heat & Vapor Exhaust Hood Ducts (Y=5.30m)
+  {
+    id: 'duct-exh-kettle',
+    label: 'Exhaust Hood Kettle Filling F2 → Luar Selatan',
+    kind: 'exhaust',
+    width: 0.45,
+    height: 0.4,
+    points: [
+      [30.4, 2.75, 32.8],
+      [30.4, 5.3, 32.8],
+      [30.4, 5.3, 44.6],
+    ],
+  },
+  {
+    id: 'duct-exh-oven',
+    label: 'Heat Exhaust Tunnel Oven R10 → Luar Utara',
+    kind: 'exhaust',
+    width: 0.55,
+    height: 0.45,
+    points: [
+      [36.0, 3.0, 8.8],
+      [36.0, 5.3, 8.8],
+      [36.0, 5.3, -0.5],
+    ],
+  },
+  {
+    id: 'duct-exh-steamer',
+    label: 'Steam Exhaust Tunnel Steamer B7 → Luar Utara',
+    kind: 'exhaust',
+    width: 0.5,
+    height: 0.4,
+    points: [
+      [36.0, 3.0, 23.0],
+      [36.0, 5.3, 23.0],
+      [34.0, 5.3, 23.0],
+      [34.0, 5.3, -0.5],
+    ],
+  },
+];
+
+const HVAC_DIFFUSERS: HvacDiffuserDef[] = [
+  // HEPA H13 Terminal Diffusers — White High Care (+15 Pa)
+  { id: 'dif-w-hepa-1', kind: 'hepa', position: [44.0, 5.1, 8.8], size: [1.2, 0.6], zone: 'white' },
+  { id: 'dif-w-hepa-2', kind: 'hepa', position: [48.5, 5.1, 8.8], size: [1.2, 0.6], zone: 'white' },
+  { id: 'dif-w-hepa-3', kind: 'hepa', position: [44.0, 5.1, 14.0], size: [1.2, 0.6], zone: 'white' },
+  { id: 'dif-w-hepa-4', kind: 'hepa', position: [48.5, 5.1, 14.0], size: [1.2, 0.6], zone: 'white' },
+  { id: 'dif-w-hepa-5', kind: 'hepa', position: [44.0, 5.1, 25.0], size: [1.2, 0.6], zone: 'white' },
+  { id: 'dif-w-hepa-6', kind: 'hepa', position: [48.0, 5.1, 25.0], size: [1.2, 0.6], zone: 'white' },
+  // Supply Diffusers — Grey, Filling, Black RM, FG, QC Lab
+  { id: 'dif-g-1', kind: 'supply', position: [18.5, 5.1, 10.5], size: [0.6, 0.6], zone: 'grey' },
+  { id: 'dif-g-2', kind: 'supply', position: [25.0, 5.1, 10.5], size: [0.6, 0.6], zone: 'grey' },
+  { id: 'dif-g-3', kind: 'supply', position: [31.0, 5.1, 10.5], size: [0.6, 0.6], zone: 'grey' },
+  { id: 'dif-g-4', kind: 'supply', position: [22.0, 5.1, 23.8], size: [0.6, 0.6], zone: 'grey' },
+  { id: 'dif-g-5', kind: 'supply', position: [29.5, 5.1, 23.8], size: [0.6, 0.6], zone: 'grey' },
+  { id: 'dif-f-1', kind: 'supply', position: [31.0, 5.1, 31.8], size: [0.6, 0.6], zone: 'filling' },
+  { id: 'dif-f-2', kind: 'supply', position: [33.5, 5.1, 31.8], size: [0.6, 0.6], zone: 'filling' },
+  { id: 'dif-rm-1', kind: 'supply', position: [6.8, 5.1, 9.0], size: [0.6, 0.6], zone: 'black' },
+  { id: 'dif-fg-1', kind: 'supply', position: [55.2, 5.1, 11.5], size: [0.6, 0.6], zone: 'fg' },
+  { id: 'dif-qc-1', kind: 'supply', position: [34.0, 5.1, 38.6], size: [0.6, 0.6], zone: 'personnel' },
+  // Stainless Exhaust Hoods
+  { id: 'hood-f2', kind: 'exhaust_hood', position: [30.4, 2.75, 32.8], size: [1.8, 1.8], zone: 'filling' },
+  { id: 'hood-r10', kind: 'exhaust_hood', position: [36.0, 2.9, 8.8], size: [2.4, 1.9], zone: 'grey' },
+  { id: 'hood-b7', kind: 'exhaust_hood', position: [36.0, 2.9, 23.0], size: [2.2, 2.0], zone: 'grey' },
+];
+
+const ROOM_CLIMATE_TARGETS: RoomClimateTarget[] = [
+  { id: 'rc-white', zone: 'white', roomName: 'High Care (Pasca Kill-Step)', tempMinC: 18, tempMaxC: 20, rhMinPct: 50, rhMaxPct: 55, pressurePa: 15, ahuCode: 'AHU-WHITE', filterClass: 'HEPA H13' },
+  { id: 'rc-grey', zone: 'grey', roomName: 'Produksi Grey (Mixing & Make-Up)', tempMinC: 22, tempMaxC: 24, rhMinPct: 55, rhMaxPct: 60, pressurePa: 10, ahuCode: 'AHU-GREY', filterClass: 'F8 / MERV 14' },
+  { id: 'rc-filling', zone: 'filling', roomName: 'Dapur Filling (Tertutup)', tempMinC: 20, tempMaxC: 22, rhMinPct: 50, rhMaxPct: 55, pressurePa: 8, ahuCode: 'AHU-FILL', filterClass: 'F8 + Exhaust Hood' },
+  { id: 'rc-fg-amb', zone: 'fg', roomName: 'Gudang FG Ambient', tempMinC: 20, tempMaxC: 24, rhMinPct: 50, rhMaxPct: 60, pressurePa: 8, ahuCode: 'AHU-WH', filterClass: 'G4 + F7' },
+  { id: 'rc-black-rm', zone: 'black', roomName: 'Gudang RM Kering (FIFO/FEFO)', tempMinC: 22, tempMaxC: 26, rhMinPct: 50, rhMaxPct: 60, pressurePa: 5, ahuCode: 'AHU-WH', filterClass: 'G4 + Dehumidifier' },
+  { id: 'rc-qc-lab', zone: 'personnel', roomName: 'QC Lab & Mikrobiologi', tempMinC: 20, tempMaxC: 22, rhMinPct: 45, rhMaxPct: 55, pressurePa: 5, ahuCode: 'AHU-WH', filterClass: 'F7 Precision' },
+  { id: 'rc-fg-cold', zone: 'fg', roomName: 'Freezer / Chiller FG (OPRP-2)', tempMinC: -20, tempMaxC: -18, rhMinPct: 80, rhMaxPct: 90, pressurePa: 0, ahuCode: 'CHL-01', filterClass: 'Cold Room Evap' },
+];
+
 export const FACILITY_CONFIG: FacilityConfig = {
   drains: DRAINS,
   ilts: ILTS,
@@ -636,4 +1144,10 @@ export const FACILITY_CONFIG: FacilityConfig = {
   airPressureArrows: AIR_PRESSURE_ARROWS,
   equipmentUnits: EQUIPMENT_UNITS,
   storageRacks: STORAGE_RACKS,
+  electricalPanels: ELECTRICAL_PANELS,
+  cableTrays: CABLE_TRAYS,
+  firePipes: FIRE_PIPES,
+  hvacDucts: HVAC_DUCTS,
+  hvacDiffusers: HVAC_DIFFUSERS,
+  roomClimateTargets: ROOM_CLIMATE_TARGETS,
 };

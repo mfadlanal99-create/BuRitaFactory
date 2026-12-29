@@ -134,6 +134,15 @@ export const UTILITY_PIPE_HEX: Record<UtilityType, string> = {
   refrigeration: '#34D399',
 };
 
+export const MEP_COLORS = {
+  cableTray: '#F97316',
+  firePipe: '#DC2626',
+  hvacSupply: '#38BDF8',
+  hvacReturn: '#94A3B8',
+  hvacExhaust: '#64748B',
+  sdpPanel: '#475569',
+} as const;
+
 export const FLOW_COLORS = {
   material: '#2563EB',
   cooked: '#10B981',

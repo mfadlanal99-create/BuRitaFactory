@@ -153,7 +153,6 @@ export const ROOM_LABELS: RoomLabelDef[] = [
   { id: 'lbl-al-fg', label: 'VESTIBULE FG', sublabel: 'Akses FG · Dispatch', position: [53.2, 0.08, 38.6], zone: 'personnel' },
   { id: 'lbl-canteen', label: 'KANTIN', sublabel: 'Non-Produksi', position: [57.2, 0.08, 38.6], zone: 'personnel' },
   { id: 'lbl-pers-corridor', label: 'KORIDOR PERSONEL UMUM', sublabel: 'Jalur Akses & Evakuasi (2,8 m)', position: [34.0, 0.08, 42.6], zone: 'personnel' },
-  { id: 'lbl-util', label: 'UTILITAS PABRIK', sublabel: 'Boiler · Kompresor · Chiller · WTP · Genset', position: [34, 0.08, 48], zone: 'utilities' },
 ];
 
 export const WALLS: WallSegmentDef[] = [

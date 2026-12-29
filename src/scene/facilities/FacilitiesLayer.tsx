@@ -1,5 +1,6 @@
 import { DrainsAndPest } from './DrainsAndPest';
 import { ExteriorSite } from './ExteriorSite';
+import { HvacAndElectrical } from './HvacAndElectrical';
 import { HygieneAndSafety } from './HygieneAndSafety';
 import { InteriorRooms } from './InteriorRooms';
 import { StorageRacks } from './StorageRacks';
@@ -13,6 +14,7 @@ export function FacilitiesLayer() {
       <DrainsAndPest />
       <HygieneAndSafety />
       <UtilitiesAndPipes />
+      <HvacAndElectrical />
       <StorageRacks />
     </group>
   );
