@@ -23,38 +23,58 @@ const FLOOR_TAPE: FloorTapeDef[] = [
   { id: 'ft-walk-black-pkg-e', color: 'yellow', kind: 'pedestrian_lane', x: 12.9, z: 27.6, width: 1.2, depth: 6.8, strokeWidth: 0.1 },
   { id: 'ft-walk-black-fill-door', color: 'yellow', kind: 'pedestrian_lane', x: 13.7, z: 28.4, width: 0.4, depth: 1.2, strokeWidth: 0.1 },
   { id: 'ft-walk-black-quarantine', color: 'yellow', kind: 'pedestrian_lane', x: 8.45, z: 30.4, width: 10.1, depth: 1.2, strokeWidth: 0.1 },
-  { id: 'ft-walk-black-vestibule', color: 'yellow', kind: 'pedestrian_lane', x: 13.0, z: 33.4, width: 1.0, depth: 5.0, strokeWidth: 0.1 },
+  { id: 'ft-walk-black-vestibule', color: 'yellow', kind: 'pedestrian_lane', x: 13.0, z: 33.35, width: 0.85, depth: 4.9, strokeWidth: 0.1 },
 
-  // 2. Zona Grey (X=14..36, Z=0..36) — Airlock Grey -> South Grey -> West Corridor -> Main Grey Spine -> Roti Spur
+  // 2. Zona Grey (X=14..36, Z=0..36) — Airlock Grey -> South Grey -> West Corridor -> Main Grey Spine -> Roti & Bakpao Front/Rear + CB-05/CB-06
   { id: 'ft-walk-grey-airlock', color: 'yellow', kind: 'pedestrian_lane', x: 20.5, z: 31.4, width: 1.1, depth: 8.9, strokeWidth: 0.1 },
   { id: 'ft-walk-grey-fill-rm', color: 'yellow', kind: 'pedestrian_lane', x: 22.45, z: 32.4, width: 2.8, depth: 1.0, strokeWidth: 0.1 },
   { id: 'ft-walk-grey-south', color: 'yellow', kind: 'pedestrian_lane', x: 17.6, z: 27.6, width: 6.9, depth: 1.3, strokeWidth: 0.1 },
   { id: 'ft-walk-grey-wash', color: 'yellow', kind: 'pedestrian_lane', x: 16.55, z: 29.05, width: 1.1, depth: 1.6, strokeWidth: 0.1 },
   { id: 'ft-walk-grey-west', color: 'yellow', kind: 'pedestrian_lane', x: 14.5, z: 22.55, width: 0.7, depth: 11.4, strokeWidth: 0.1 },
+  { id: 'ft-walk-grey-west-n', color: 'yellow', kind: 'pedestrian_lane', x: 14.5, z: 10.3, width: 0.7, depth: 13.1, strokeWidth: 0.1 },
   { id: 'ft-walk-main-mid', color: 'yellow', kind: 'pedestrian_lane', x: 24.575, z: 17.5, width: 20.85, depth: 1.3, strokeWidth: 0.1, label: 'JALUR PEJALAN KAKI / TROLI' },
   { id: 'ft-walk-grey-roti-spur', color: 'yellow', kind: 'pedestrian_lane', x: 17.4, z: 14.05, width: 1.2, depth: 5.6, strokeWidth: 0.1 },
+  { id: 'ft-walk-grey-roti-n', color: 'yellow', kind: 'pedestrian_lane', x: 24.35, z: 3.75, width: 19.7, depth: 0.9, strokeWidth: 0.1 },
+  { id: 'ft-walk-grey-roti-s', color: 'yellow', kind: 'pedestrian_lane', x: 24.75, z: 11.8, width: 20.5, depth: 1.1, strokeWidth: 0.1 },
+  { id: 'ft-walk-grey-roti-e', color: 'yellow', kind: 'pedestrian_lane', x: 34.4, z: 15.8, width: 1.1, depth: 8.0, strokeWidth: 0.1 },
+  { id: 'ft-walk-grey-cb05-n', color: 'yellow', kind: 'pedestrian_lane', x: 24.825, z: 5.875, width: 0.52, depth: 3.35, strokeWidth: 0.1 },
+  { id: 'ft-walk-grey-cb05-s', color: 'yellow', kind: 'pedestrian_lane', x: 24.825, z: 10.675, width: 0.52, depth: 1.25, strokeWidth: 0.1 },
+  { id: 'ft-walk-grey-bakpao-n', color: 'yellow', kind: 'pedestrian_lane', x: 24.65, z: 19.8, width: 20.3, depth: 1.0, strokeWidth: 0.1 },
+  { id: 'ft-walk-grey-bakpao-s', color: 'yellow', kind: 'pedestrian_lane', x: 24.75, z: 25.8, width: 20.5, depth: 1.0, strokeWidth: 0.1 },
+  { id: 'ft-walk-grey-cb06', color: 'yellow', kind: 'pedestrian_lane', x: 19.55, z: 22.8, width: 0.76, depth: 6.0, strokeWidth: 0.1 },
 
-  // 3. Dapur Filling (X=24..36, Z=29.5..36) — Airlock Filling -> South Operator Walkway (F1–F3)
+  // 3. Dapur Filling (X=24..36, Z=29.5..36) — Airlock Filling -> South Operator Walkway (F1–F3) + F4 Pass-Box Spur
   { id: 'ft-walk-filling-airlock', color: 'yellow', kind: 'pedestrian_lane', x: 26.4, z: 35.5, width: 1.1, depth: 0.7, strokeWidth: 0.1 },
-  { id: 'ft-walk-filling-main', color: 'yellow', kind: 'pedestrian_lane', x: 29.7, z: 34.7, width: 8.6, depth: 1.0, strokeWidth: 0.1 },
+  { id: 'ft-walk-filling-main', color: 'yellow', kind: 'pedestrian_lane', x: 29.125, z: 34.7, width: 9.75, depth: 1.0, strokeWidth: 0.1 },
+  { id: 'ft-walk-filling-f4', color: 'yellow', kind: 'pedestrian_lane', x: 24.65, z: 32.35, width: 0.8, depth: 4.5, strokeWidth: 0.1 },
 
-  // 4. Zona White High Care (X=36..52, Z=0..36) — Airlock White -> South White & Wash Room -> East White -> Main White Spine (strictly segregated from FG!)
+  // 4. Zona White High Care (X=36..52, Z=0..36) — Full Zero-Blind-Spot Loop via CB-01, CB-02, CB-03, CB-04 (strictly segregated from FG!)
   { id: 'ft-walk-white-airlock', color: 'yellow', kind: 'pedestrian_lane', x: 40.8, z: 32.125, width: 1.1, depth: 7.45, strokeWidth: 0.1 },
-  { id: 'ft-walk-white-south', color: 'yellow', kind: 'pedestrian_lane', x: 45.85, z: 28.9, width: 11.2, depth: 1.0, strokeWidth: 0.1 },
+  { id: 'ft-walk-white-b7-s', color: 'yellow', kind: 'pedestrian_lane', x: 40.8, z: 26.3, width: 1.0, depth: 4.2, strokeWidth: 0.1 },
+  { id: 'ft-walk-white-south', color: 'yellow', kind: 'pedestrian_lane', x: 45.875, z: 28.9, width: 11.25, depth: 1.0, strokeWidth: 0.1 },
   { id: 'ft-walk-white-wash', color: 'yellow', kind: 'pedestrian_lane', x: 47.35, z: 29.65, width: 1.1, depth: 0.55, strokeWidth: 0.1 },
-  { id: 'ft-walk-white-east', color: 'yellow', kind: 'pedestrian_lane', x: 51.075, z: 20.2, width: 0.75, depth: 11.2, strokeWidth: 0.1 },
-  { id: 'ft-walk-white-mid', color: 'yellow', kind: 'pedestrian_lane', x: 44.325, z: 16.8, width: 14.25, depth: 1.3, strokeWidth: 0.1 },
+  { id: 'ft-walk-white-east', color: 'yellow', kind: 'pedestrian_lane', x: 51.08, z: 16.775, width: 0.70, depth: 25.25, strokeWidth: 0.1 },
+  { id: 'ft-walk-white-mid', color: 'yellow', kind: 'pedestrian_lane', x: 44.35, z: 16.8, width: 14.3, depth: 1.3, strokeWidth: 0.1 },
+  { id: 'ft-walk-white-west', color: 'yellow', kind: 'pedestrian_lane', x: 38.4, z: 13.3, width: 1.0, depth: 6.4, strokeWidth: 0.1 },
+  { id: 'ft-walk-white-north', color: 'yellow', kind: 'pedestrian_lane', x: 44.45, z: 4.6, width: 14.1, depth: 0.9, strokeWidth: 0.1 },
+  { id: 'ft-walk-white-r14-n', color: 'yellow', kind: 'pedestrian_lane', x: 46.875, z: 12.9, width: 9.25, depth: 0.7, strokeWidth: 0.1 },
+  { id: 'ft-walk-white-r11-s', color: 'yellow', kind: 'pedestrian_lane', x: 43.0, z: 10.1, width: 1.6, depth: 0.8, strokeWidth: 0.1 },
+  { id: 'ft-walk-white-b8-w', color: 'yellow', kind: 'pedestrian_lane', x: 40.4, z: 19.475, width: 0.9, depth: 4.15, strokeWidth: 0.1 },
+  { id: 'ft-walk-white-b8-n', color: 'yellow', kind: 'pedestrian_lane', x: 42.5, z: 21.1, width: 5.0, depth: 0.9, strokeWidth: 0.1 },
+  { id: 'ft-walk-white-cb04', color: 'yellow', kind: 'pedestrian_lane', x: 46.5, z: 24.425, width: 0.76, depth: 3.05, strokeWidth: 0.1 },
 
-  // 5. Zona FG Dispatch (X=52..60, Z=0..36) — Vestibule FG Door (X=53.2, Z=36.0) -> South FG Link -> Main FG North-South Walkway
+  // 5. Zona FG Dispatch (X=52..60, Z=0..36) — Vestibule FG Door (X=53.2, Z=36.0) -> South FG Link -> Main FG North-South Walkway + Spurs
   { id: 'ft-walk-fg-vestibule-v', color: 'yellow', kind: 'pedestrian_lane', x: 53.2, z: 35.5, width: 1.0, depth: 0.9, strokeWidth: 0.1 },
   { id: 'ft-walk-fg-vestibule-h', color: 'yellow', kind: 'pedestrian_lane', x: 55.525, z: 35.0, width: 5.65, depth: 1.0, strokeWidth: 0.1 },
-  { id: 'ft-walk-fg-aisle', color: 'yellow', kind: 'pedestrian_lane', x: 58.35, z: 19.9, width: 1.5, depth: 31.0, strokeWidth: 0.1, label: 'JALUR FORKLIFT FG' },
+  { id: 'ft-walk-fg-aisle', color: 'yellow', kind: 'pedestrian_lane', x: 58.35, z: 19.55, width: 1.5, depth: 31.7, strokeWidth: 0.1, label: 'JALUR FORKLIFT FG' },
+  { id: 'ft-walk-fg-north', color: 'yellow', kind: 'pedestrian_lane', x: 56.3, z: 3.55, width: 4.1, depth: 0.9, strokeWidth: 0.1 },
+  { id: 'ft-walk-fg-r17-spur', color: 'yellow', kind: 'pedestrian_lane', x: 56.1, z: 15.6, width: 3.0, depth: 0.9, strokeWidth: 0.1 },
+  { id: 'ft-walk-fg-b11-spur', color: 'yellow', kind: 'pedestrian_lane', x: 56.0, z: 28.2, width: 3.2, depth: 0.9, strokeWidth: 0.1 },
 
-  // Zebra crosswalks at forklift / dock / roller intersections (RM, White & FG)
+  // Zebra crosswalks at forklift / dock / roller intersections (RM & FG; White B10 now served by overhead bridge CB-03)
   { id: 'ft-xwalk-black-sw', color: 'yellow', kind: 'crosswalk', x: 2.5, z: 29.2, width: 1.8, depth: 1.2 },
   { id: 'ft-xwalk-black-cold', color: 'yellow', kind: 'crosswalk', x: 2.5, z: 21.8, width: 1.8, depth: 1.4 },
   { id: 'ft-xwalk-rm-roti', color: 'yellow', kind: 'crosswalk', x: 12.2, z: 5.4, width: 1.6, depth: 1.4 },
-  { id: 'ft-xwalk-white-b10', color: 'yellow', kind: 'crosswalk', x: 51.075, z: 26.6, width: 0.75, depth: 1.0 },
   { id: 'ft-xwalk-fg-link', color: 'yellow', kind: 'crosswalk', x: 58.35, z: 17.3, width: 1.5, depth: 1.2 },
   { id: 'ft-xwalk-fg-roti', color: 'yellow', kind: 'crosswalk', x: 58.35, z: 14.0, width: 1.5, depth: 1.4 },
   { id: 'ft-xwalk-fg-bakpao', color: 'yellow', kind: 'crosswalk', x: 58.35, z: 26.6, width: 1.5, depth: 1.4 },

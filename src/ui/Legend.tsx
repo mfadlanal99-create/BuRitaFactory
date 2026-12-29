@@ -24,7 +24,7 @@ const ZONE_ITEMS = [
 interface TapeLegendItem {
   label: string;
   color: string;
-  swatchStyle?: 'solid' | 'evac' | 'pedestrian' | 'hazard';
+  swatchStyle?: 'solid' | 'evac' | 'pedestrian' | 'hazard' | 'crossover';
 }
 
 const TAPE_ITEMS: TapeLegendItem[] = [
@@ -37,6 +37,11 @@ const TAPE_ITEMS: TapeLegendItem[] = [
     label: 'Kuning — Jalur Pejalan Kaki & Zebra Cross',
     color: FLOOR_TAPE_HEX.yellow,
     swatchStyle: 'pedestrian',
+  },
+  {
+    label: 'Jembatan Penyeberangan Conveyor (K3)',
+    color: '#FACC15',
+    swatchStyle: 'crossover',
   },
   {
     label: 'Kuning-Hitam — Zona Bahaya Listrik / Panas / Dock',
@@ -213,14 +218,23 @@ function LegendRow({
   color: string;
   label: string;
   round?: boolean;
-  swatchStyle?: 'solid' | 'evac' | 'pedestrian' | 'hazard' | 'returnExhaust' | 'utilityRack';
+  swatchStyle?:
+    | 'solid'
+    | 'evac'
+    | 'pedestrian'
+    | 'hazard'
+    | 'crossover'
+    | 'returnExhaust'
+    | 'utilityRack';
 }) {
   const swatchBg =
     swatchStyle === 'hazard'
       ? `repeating-linear-gradient(-45deg, ${color}, ${color} 3px, #0f172a 3px, #0f172a 6px)`
       : swatchStyle === 'pedestrian'
         ? `linear-gradient(90deg, #0f172a 0 18%, ${color} 18% 82%, #0f172a 82% 100%)`
-        : swatchStyle === 'returnExhaust'
+        : swatchStyle === 'crossover'
+          ? `linear-gradient(180deg, ${color} 0 42%, #94a3b8 42% 100%)`
+          : swatchStyle === 'returnExhaust'
           ? `linear-gradient(135deg, ${MEP_COLORS.hvacReturn} 0 50%, ${MEP_COLORS.hvacExhaust} 50% 100%)`
           : swatchStyle === 'utilityRack'
             ? `linear-gradient(90deg, ${UTILITY_PIPE_HEX.steam} 0 25%, ${UTILITY_PIPE_HEX.air} 25% 50%, ${UTILITY_PIPE_HEX.refrigeration} 50% 75%, ${UTILITY_PIPE_HEX.water} 75% 100%)`

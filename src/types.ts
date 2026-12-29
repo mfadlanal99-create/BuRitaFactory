@@ -766,6 +766,18 @@ export interface StorageRackDef {
   tempLabel?: string;
 }
 
+export interface CrossoverBridgeDef {
+  id: string;
+  label: string;
+  position: Vec3;       // center on floor [x, 0, z] straddling the conveyor
+  rotationY?: number;   // 0 = stairs run North-South (spanning a conveyor running along X); Math.PI/2 = East-West
+  spanLength: number;   // total footprint length along stair direction (landing-to-landing, e.g. 2.5m)
+  deckWidth: number;    // walking width (e.g. 0.78m)
+  deckLength: number;   // top flat bridge length clearing conveyor width (e.g. 0.95m)
+  clearanceHeight: number; // underside clearance above floor (e.g. 1.38m, clears conveyor Y=0.9m + products)
+  zone: ZoneId;
+}
+
 export interface FacilityConfig {
   drains: DrainDef[];
   ilts: IltDef[];
@@ -788,6 +800,7 @@ export interface FacilityConfig {
   hvacDucts: HvacDuctDef[];
   hvacDiffusers: HvacDiffuserDef[];
   roomClimateTargets: RoomClimateTarget[];
+  crossoverBridges?: CrossoverBridgeDef[];
 }
 
 export interface CameraPreset {

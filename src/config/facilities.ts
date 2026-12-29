@@ -3,6 +3,7 @@ import type {
   AirPressureArrowDef,
   BaitStationDef,
   CableTrayDef,
+  CrossoverBridgeDef,
   DrainDef,
   ElectricalPanelDef,
   FacilityConfig,
@@ -1128,6 +1129,80 @@ const ROOM_CLIMATE_TARGETS: RoomClimateTarget[] = [
   { id: 'rc-fg-cold', zone: 'fg', roomName: 'Freezer / Chiller FG (OPRP-2)', tempMinC: -20, tempMaxC: -18, rhMinPct: 80, rhMaxPct: 90, pressurePa: 0, ahuCode: 'CHL-01', filterClass: 'Cold Room Evap' },
 ];
 
+// 6 Industrial Stainless Conveyor Crossover Bridges (SUS 304, anti-slip stairs, handrails, clearanceHeight 1.38m over Y=0.9m conveyors)
+// Zero collisions with adjacent machines, walls, APARs, racks, or MEP pipes (all overhead pipes >= Y=4.45m).
+const CROSSOVER_BRIDGES: CrossoverBridgeDef[] = [
+  {
+    id: 'CB-01',
+    label: 'Jembatan Konveyor High Care Roti Timur (R16 → R13)',
+    position: [51.08, 0, 14.0],
+    rotationY: 0,
+    spanLength: 2.55,
+    deckWidth: 0.72,
+    deckLength: 0.95,
+    clearanceHeight: 1.38,
+    zone: 'white',
+  },
+  {
+    id: 'CB-02',
+    label: 'Jembatan Konveyor High Care Roti Tengah (R14 → R11/R12)',
+    position: [43.0, 0, 11.7],
+    rotationY: 0,
+    spanLength: 2.55,
+    deckWidth: 0.76,
+    deckLength: 0.95,
+    clearanceHeight: 1.38,
+    zone: 'white',
+  },
+  {
+    id: 'CB-03',
+    label: 'Jembatan Konveyor High Care Bakpao Timur (B10 → Spine White)',
+    position: [51.08, 0, 26.6],
+    rotationY: 0,
+    spanLength: 2.55,
+    deckWidth: 0.72,
+    deckLength: 0.95,
+    clearanceHeight: 1.38,
+    zone: 'white',
+  },
+  {
+    id: 'CB-04',
+    label: 'Jembatan Konveyor High Care Bakpao Tengah (B9a ↔ B9b/B10)',
+    // Shifted from X=44.6 to X=46.5 to clear B8 (maxZ=23.60) & B9b (minZ=26.10) with zero stair overlap
+    position: [46.5, 0, 24.4],
+    rotationY: 0,
+    spanLength: 2.55,
+    deckWidth: 0.76,
+    deckLength: 0.95,
+    clearanceHeight: 1.38,
+    zone: 'white',
+  },
+  {
+    id: 'CB-05',
+    label: 'Jembatan Konveyor Lini Roti Grey (Utara ↔ Selatan)',
+    // Fits cleanly inside seg-r7-r8 gap X=[24.55, 25.10] with wide-open north/south access
+    position: [24.825, 0, 8.8],
+    rotationY: 0,
+    spanLength: 2.55,
+    deckWidth: 0.52,
+    deckLength: 0.95,
+    clearanceHeight: 1.38,
+    zone: 'grey',
+  },
+  {
+    id: 'CB-06',
+    label: 'Jembatan Konveyor Lini Bakpao Grey (Utara ↔ Selatan)',
+    // Fits cleanly inside seg-b2-b3 gap X=[19.10, 20.00]
+    position: [19.55, 0, 21.8],
+    rotationY: 0,
+    spanLength: 2.55,
+    deckWidth: 0.76,
+    deckLength: 0.95,
+    clearanceHeight: 1.38,
+    zone: 'grey',
+  },
+];
+
 export const FACILITY_CONFIG: FacilityConfig = {
   drains: DRAINS,
   ilts: ILTS,
@@ -1150,4 +1225,5 @@ export const FACILITY_CONFIG: FacilityConfig = {
   hvacDucts: HVAC_DUCTS,
   hvacDiffusers: HVAC_DIFFUSERS,
   roomClimateTargets: ROOM_CLIMATE_TARGETS,
+  crossoverBridges: CROSSOVER_BRIDGES,
 };
