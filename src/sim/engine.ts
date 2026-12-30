@@ -1,4 +1,4 @@
-import { SHIFT_DEFAULTS } from '../config/constants';
+import { LOGISTICS_PHYSICS, SHIFT_DEFAULTS } from '../config/constants';
 import { BAKPAO_STATION_ORDER, FILLING_STATION_ORDER, ROTI_STATION_ORDER, ROUTE_SEGMENTS } from '../config/routes';
 import { HACCP_POINTS } from '../config/haccp';
 import { STATION_BY_ID, STATIONS } from '../config/stations';
@@ -7,6 +7,7 @@ import type {
   DeviationType,
   HaccpId,
   HaccpStatus,
+  LogisticsSnapshot,
   Piece,
   ProductVisualType,
   RouteSegmentDef,
@@ -19,6 +20,14 @@ import type {
   Vec3,
 } from '../types';
 import { createDeviationEvent, DEVIATION_META } from './deviations';
+import {
+  evalFgTruckState,
+  evalRmTruckState,
+  FG_TRUCK_CYCLE_SEC,
+  getVisualTruckTime,
+  resetVisualTruckTime,
+  RM_TRUCK_CYCLE_SEC,
+} from './logistics';
 import {
   buildUtilityTelemetry,
   computeBottleneckAdvice,
@@ -517,6 +526,7 @@ export class BakerySimEngine {
   }
 
   public reset(warmStart = true): void {
+    resetVisualTruckTime();
     this.rng = mulberry32(this.seed);
     this.simTimeSec = 0;
     this.activePieces = [];
@@ -932,12 +942,12 @@ export class BakerySimEngine {
         st.releaseTimer -= dt;
       }
 
-      // Source station spawns fresh raw pieces on pull cadence
+      // Source station spawns fresh raw pieces on exact shift takt pull cadence
       if (i === 0 && this.canAcceptPiece(st) && st.releaseTimer <= 0 && this.activePieces.length < MAX_ACTIVE_PIECES) {
         const releaseGap =
           line === 'filling'
             ? Math.max(st.effectiveCycleSec, 3.6)
-            : Math.max(st.effectiveCycleSec, taktSec * 0.96);
+            : Math.max(st.effectiveCycleSec, taktSec);
         const visual: ProductVisualType = st.def.productIn ?? (line === 'roti' ? 'dough_ball' : line === 'bakpao' ? 'bakpao_raw' : 'filling_batch');
         const piece = this.createPiece(line, st.def.id, 0, visual, this.simTimeSec, 0);
         st.activePieces.push(piece);
@@ -1357,6 +1367,59 @@ export class BakerySimEngine {
     return { wip, rejects, holds };
   }
 
+  private computeLogisticsSnapshot(): LogisticsSnapshot {
+    const rotiTakt = getLineTaktSec('roti', this.scenario, this.demandRoti);
+    const bakpaoTakt = getLineTaktSec('bakpao', this.scenario, this.demandBakpao);
+    const rmConsumedKg = Number(
+      (
+        (this.rotiOutputCount * (SHIFT_DEFAULTS.rotiWeightGram / 1000) +
+          this.bakpaoOutputCount * (SHIFT_DEFAULTS.bakpaoWeightGram / 1000)) *
+        LOGISTICS_PHYSICS.processLossFactor
+      ).toFixed(1)
+    );
+    const rmPalletsUsed = Number((rmConsumedKg / LOGISTICS_PHYSICS.rmKgPerPallet).toFixed(2));
+    const fgCartonsRoti = Math.floor(this.rotiOutputCount / LOGISTICS_PHYSICS.rotiPcsPerCarton);
+    const fgCartonsBakpao = Math.floor(
+      this.bakpaoOutputCount / LOGISTICS_PHYSICS.bakpaoPcsPerCarton
+    );
+    const fgPalletsRoti = Number((fgCartonsRoti / LOGISTICS_PHYSICS.cartonsPerPallet).toFixed(2));
+    const fgPalletsBakpao = Number(
+      (fgCartonsBakpao / LOGISTICS_PHYSICS.cartonsPerPallet).toFixed(2)
+    );
+    const rotiBeltSpeedMps = Number(
+      (LOGISTICS_PHYSICS.rotiPiecePitchM / Math.max(0.4, rotiTakt)).toFixed(3)
+    );
+    const bakpaoBeltSpeedMps = Number(
+      (LOGISTICS_PHYSICS.bakpaoPiecePitchM / Math.max(0.4, bakpaoTakt)).toFixed(3)
+    );
+    const truckTime = getVisualTruckTime();
+    const rmState = evalRmTruckState(truckTime);
+    const fgState = evalFgTruckState(truckTime);
+    const rmTrucksReceived = Math.max(
+      1,
+      Math.floor((this.simTimeSec + 164) / RM_TRUCK_CYCLE_SEC)
+    );
+    const fgTrucksDispatched = Math.max(
+      0,
+      Math.floor((this.simTimeSec + 55) / FG_TRUCK_CYCLE_SEC)
+    );
+
+    return {
+      rmConsumedKg,
+      rmPalletsUsed,
+      fgCartonsRoti,
+      fgCartonsBakpao,
+      fgPalletsRoti,
+      fgPalletsBakpao,
+      rotiBeltSpeedMps,
+      bakpaoBeltSpeedMps,
+      rmTrucksReceived,
+      fgTrucksDispatched,
+      rmTruckPhase: rmState.phaseLabel,
+      fgTruckPhase: fgState.phaseLabel,
+    };
+  }
+
   /**
    * Builds a safe snapshot for React UI (called throttled at ~6 Hz from InstancedProducts).
    */
@@ -1366,6 +1429,7 @@ export class BakerySimEngine {
     const utilities = buildUtilityTelemetry(rates, this.powerKwh, this.steamKgTotal, this.waterLTotal);
     const financials = computeFinancialSnapshot(rotiKpi, bakpaoKpi);
     const bottleneckAdvice = computeBottleneckAdvice(yamazumi);
+    const logistics = this.computeLogisticsSnapshot();
 
     // Clone station runtime map cleanly for Zustand shallow subscribers
     const stationsSnapshot: Record<string, StationRuntime> = {};
@@ -1412,6 +1476,7 @@ export class BakerySimEngine {
       financials,
       historySeries: this.historySeries.map((pt) => ({ ...pt })),
       bottleneckAdvice,
+      logistics,
       lastRejectPulseSec: { ...this.lastRejectPulseSec },
     };
   }

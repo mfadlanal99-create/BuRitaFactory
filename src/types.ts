@@ -374,6 +374,21 @@ export interface BottleneckAdvice {
   recommendation: string;
 }
 
+export interface LogisticsSnapshot {
+  rmConsumedKg: number;
+  rmPalletsUsed: number;
+  fgCartonsRoti: number;
+  fgCartonsBakpao: number;
+  fgPalletsRoti: number;
+  fgPalletsBakpao: number;
+  rotiBeltSpeedMps: number;
+  bakpaoBeltSpeedMps: number;
+  rmTrucksReceived: number;
+  fgTrucksDispatched: number;
+  rmTruckPhase: string;
+  fgTruckPhase: string;
+}
+
 export interface SimSnapshot {
   simTimeSec: number;
   scenario: SimScenario;
@@ -400,6 +415,7 @@ export interface SimSnapshot {
   financials?: FinancialSnapshot;
   historySeries?: SimHistoryPoint[];
   bottleneckAdvice?: BottleneckAdvice[];
+  logistics?: LogisticsSnapshot;
   /** Timestamp (simTimeSec) of latest metal detector reject per station for 3D pusher arm animation */
   lastRejectPulseSec?: Record<string, number>;
 }

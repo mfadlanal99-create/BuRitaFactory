@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useBakeryStore } from '../../store';
+import { evalFgTruckState, evalRmTruckState, getVisualTruckTime } from '../../sim/logistics';
+import { CampusSupportFacilities } from './CampusSupportFacilities';
+import { StaticMeshBatcher } from '../StaticMeshBatcher';
 import { getAsphaltYardPbr, getDiamondTreadplatePbr } from '../pbrTextures';
 import {
   getEvacArrowTexture,
@@ -28,13 +31,14 @@ interface TruckProps {
 }
 
 const FENCE_RUNS: { x1: number; z1: number; x2: number; z2: number }[] = [
-  // North, East, South perimeter fence (expanded campus X: -31..83, Z: -16..67)
-  { x1: -31, z1: -16, x2: 83, z2: -16 },
-  { x1: 83, z1: -16, x2: 83, z2: 67 },
+  // North, East, South perimeter fence (expanded international campus X: -31..83, Z: -18.5..67)
+  { x1: -31, z1: -18.5, x2: 83, z2: -18.5 },
+  { x1: 83, z1: -18.5, x2: 83, z2: 67 },
   { x1: -31, z1: 67, x2: 83, z2: 67 },
-  // West fence with grand dual-lane main gate opening at Z: 29.0..45.4
-  { x1: -31, z1: -16, x2: -31, z2: 29.0 },
-  { x1: -31, z1: 45.4, x2: -31, z2: 67 },
+  // West fence with grand 3-lane segregated main gate opening at Z: 26.2..46.8
+  // Lane 1 (Z=28.8): Truck IN · Lane 2 (Z=34.4): Truck OUT · Lane 3 (Z=43.4): Staff Vehicles
+  { x1: -31, z1: -18.5, x2: -31, z2: 26.2 },
+  { x1: -31, z1: 46.8, x2: -31, z2: 67 },
 ];
 
 const BOLLARD_COORDS: [number, number, number][] = [
@@ -47,39 +51,39 @@ const BOLLARD_COORDS: [number, number, number][] = [
   [60.75, 0, 16.9],
   [60.75, 0, 23.6],
   [60.75, 0, 29.2],
-  // Weighbridge corner guard bollards
-  [-22.55, 0, 16.3],
-  [-18.45, 0, 16.3],
-  [-22.55, 0, 26.7],
-  [-18.45, 0, 26.7],
-  // Tire-wash pit corner bollards
-  [-29.7, 0, 30.1],
-  [-24.7, 0, 30.1],
-  [-29.7, 0, 35.1],
-  [-24.7, 0, 35.1],
+  // Relocated 60T Weighbridge corner guard bollards (X=-18.5, Z=10.5..20.5)
+  [-20.55, 0, 10.3],
+  [-16.45, 0, 10.3],
+  [-20.55, 0, 20.7],
+  [-16.45, 0, 20.7],
+  // Tire-wash pit corner bollards (Lane 1 Truck IN, Z=28.8)
+  [-29.7, 0, 26.5],
+  [-24.7, 0, 26.5],
+  [-29.7, 0, 31.1],
+  [-24.7, 0, 31.1],
   // Main gatehouse island nose bollards
-  [-30.5, 0, 36.6],
-  [-30.5, 0, 39.4],
+  [-30.5, 0, 37.5],
+  [-30.5, 0, 40.1],
 ];
 
 const TREE_SPECS: { pos: [number, number, number]; scale: number; tone: string }[] = [
-  // North outside perimeter (Z=-19.8)
-  { pos: [-26, 0, -19.8], scale: 1.15, tone: '#4D7C52' },
-  { pos: [-12, 0, -20.0], scale: 1.0, tone: '#5D8E5E' },
-  { pos: [4, 0, -19.6], scale: 1.2, tone: '#3F6B45' },
-  { pos: [20, 0, -20.2], scale: 1.08, tone: '#4D7C52' },
-  { pos: [36, 0, -19.8], scale: 1.22, tone: '#5D8E5E' },
-  { pos: [52, 0, -20.0], scale: 1.02, tone: '#4D7C52' },
-  { pos: [68, 0, -19.6], scale: 1.16, tone: '#3F6B45' },
-  { pos: [81, 0, -19.8], scale: 1.08, tone: '#5D8E5E' },
+  // North outside perimeter (Z=-22.2, outside rear utility/WWTP fence at Z=-18.5)
+  { pos: [-26, 0, -22.2], scale: 1.15, tone: '#4D7C52' },
+  { pos: [-12, 0, -22.4], scale: 1.0, tone: '#5D8E5E' },
+  { pos: [4, 0, -22.0], scale: 1.2, tone: '#3F6B45' },
+  { pos: [20, 0, -22.5], scale: 1.08, tone: '#4D7C52' },
+  { pos: [36, 0, -22.2], scale: 1.22, tone: '#5D8E5E' },
+  { pos: [52, 0, -22.4], scale: 1.02, tone: '#4D7C52' },
+  { pos: [68, 0, -22.0], scale: 1.16, tone: '#3F6B45' },
+  { pos: [81, 0, -22.2], scale: 1.08, tone: '#5D8E5E' },
   // East outside perimeter (X=86.8)
-  { pos: [86.8, 0, -8], scale: 1.12, tone: '#4D7C52' },
+  { pos: [86.8, 0, -10], scale: 1.12, tone: '#4D7C52' },
   { pos: [87.0, 0, 8], scale: 0.96, tone: '#5D8E5E' },
   { pos: [86.6, 0, 24], scale: 1.18, tone: '#3F6B45' },
   { pos: [86.8, 0, 40], scale: 1.04, tone: '#4D7C52' },
   { pos: [86.7, 0, 56], scale: 1.12, tone: '#5D8E5E' },
   // West outside perimeter (X=-34.8, leaving gate opening Z=28..47 clear)
-  { pos: [-34.8, 0, -10], scale: 1.1, tone: '#5D8E5E' },
+  { pos: [-34.8, 0, -12], scale: 1.1, tone: '#5D8E5E' },
   { pos: [-35.0, 0, 6], scale: 1.18, tone: '#4D7C52' },
   { pos: [-34.6, 0, 22], scale: 0.96, tone: '#3F6B45' },
   { pos: [-34.8, 0, 52], scale: 1.06, tone: '#4D7C52' },
@@ -92,55 +96,70 @@ const TREE_SPECS: { pos: [number, number, number]; scale: number; tone: string }
   { pos: [48, 0, 70.6], scale: 1.1, tone: '#5D8E5E' },
   { pos: [66, 0, 70.8], scale: 1.04, tone: '#4D7C52' },
   { pos: [80, 0, 70.5], scale: 1.12, tone: '#3F6B45' },
+  // Front-of-house ornamental campus garden trees (clean south welcome zone, far from parking stalls)
+  { pos: [-22.5, 0, 60.8], scale: 0.88, tone: '#4D8B55' },
+  { pos: [-16.0, 0, 60.8], scale: 0.82, tone: '#5D9E60' },
+  { pos: [50.2, 0, 60.8], scale: 0.88, tone: '#4D8B55' },
+  { pos: [54.5, 0, 60.8], scale: 0.92, tone: '#5D9E60' },
 ];
 
 const SHRUB_COORDS: [number, number, number][] = [
   // Gatehouse island & west approach planters
-  [-25.4, 0.35, 36.8],
-  [-25.4, 0.35, 39.2],
-  [-30.0, 0.35, 28.0],
-  [-30.0, 0.35, 46.6],
-  // Flagpole planter island accents (around X=7.5, Z=47.8)
-  [5.85, 0.38, 46.8],
-  [5.85, 0.38, 48.8],
-  [9.15, 0.38, 46.8],
-  [9.15, 0.38, 48.8],
-  // South parking buffer hedges
-  [-13.5, 0.35, 65.2],
-  [9.5, 0.35, 65.2],
-  [42.8, 0.35, 65.2],
-  [52.0, 0.35, 65.2],
-  [62.0, 0.35, 65.2],
-  [72.0, 0.35, 65.2],
+  [-25.4, 0.35, 37.8],
+  [-25.4, 0.35, 39.8],
+  [-30.0, 0.35, 25.2],
+  [-30.0, 0.35, 47.8],
+  // Front Facade Ceremonial Flag Plaza accents (around X=34.0, Z=48.0)
+  [29.8, 0.38, 46.4],
+  [29.8, 0.38, 49.6],
+  [38.2, 0.38, 46.4],
+  [38.2, 0.38, 49.6],
+  // Front Facade West & East Lawn Garden accents (clean green front where old utilities used to be)
+  [16.2, 0.35, 48.0],
+  [20.2, 0.35, 48.0],
+  [23.8, 0.35, 48.0],
+  [48.5, 0.35, 48.0],
+  [52.0, 0.35, 48.0],
+  // South green welcome parks flanking Staff Parking (replacing old SW WWTP)
+  [-24.2, 0.35, 59.0],
+  [-18.8, 0.35, 62.2],
+  [-14.2, 0.35, 59.0],
+  [49.6, 0.35, 59.2],
+  [50.5, 0.35, 62.2],
+  [57.0, 0.35, 59.2],
+  // South parking buffer hedges (behind rear sidewalk Z=64.5)
+  [-20.0, 0.35, 65.9],
+  [-4.0, 0.35, 65.9],
+  [18.0, 0.35, 65.9],
+  [36.0, 0.35, 65.9],
+  [56.0, 0.35, 65.9],
+  [70.0, 0.35, 65.9],
   // Near SE yard corner
   [62.0, 0.35, 44.2],
   [65.0, 0.35, 44.2],
 ];
 
 const TRUCK_PLACEMENTS: TruckProps[] = [
-  // Docked RM truck (west dock RM-1, rear at -0.55, nose at -9.90)
-  { position: [-0.55, 0, 11.0], rotationY: Math.PI, variant: 'rm', docked: true },
-  // Docked FG cold-chain truck (east dock FG-1, rear at 60.55, nose at 69.90)
-  { position: [60.55, 0, 14.0], rotationY: 0, variant: 'cold_chain', docked: true },
-  // Waiting white RM cargo box truck parked cleanly in West RM Staging Stall 2
-  { position: [-27.6, 0, 3.8], rotationY: 0, variant: 'rm', docked: false },
+  // Parked waiting RM box truck in North-South West RM Staging Bay 1 along West fence (well clear of Weighbridge);
+  // active Dock RM-1 & FG Cold-Chain trucks are live animated in LogisticsFlowSystem.tsx!
+  { position: [-27.8, 0, 8.2], rotationY: Math.PI / 2, variant: 'rm', docked: false },
 ];
 
 const YARD_LIGHT_POLES: { x: number; z: number; rotY: number }[] = [
-  // North yard perimeter (facing south)
-  { x: -20, z: -14.8, rotY: 0 },
-  { x: 0, z: -14.8, rotY: 0 },
-  { x: 20, z: -14.8, rotY: 0 },
-  { x: 40, z: -14.8, rotY: 0 },
-  { x: 60, z: -14.8, rotY: 0 },
-  { x: 78, z: -14.8, rotY: 0 },
-  // South parking perimeter (behind canopies, facing north)
-  { x: -22, z: 65.4, rotY: Math.PI },
-  { x: -2, z: 65.4, rotY: Math.PI },
-  { x: 18, z: 65.4, rotY: Math.PI },
-  { x: 38, z: 65.4, rotY: Math.PI },
-  { x: 58, z: 65.4, rotY: Math.PI },
-  { x: 76, z: 65.4, rotY: Math.PI },
+  // North yard perimeter (behind rear utility & WWTP compound, facing south)
+  { x: -20, z: -17.3, rotY: 0 },
+  { x: 0, z: -17.3, rotY: 0 },
+  { x: 20, z: -17.3, rotY: 0 },
+  { x: 40, z: -17.3, rotY: 0 },
+  { x: 60, z: -17.3, rotY: 0 },
+  { x: 78, z: -17.3, rotY: 0 },
+  // South parking perimeter (behind rear sidewalk Z=64.5, facing north)
+  { x: -22, z: 65.9, rotY: Math.PI },
+  { x: -2, z: 65.9, rotY: Math.PI },
+  { x: 18, z: 65.9, rotY: Math.PI },
+  { x: 38, z: 65.9, rotY: Math.PI },
+  { x: 58, z: 65.9, rotY: Math.PI },
+  { x: 76, z: 65.9, rotY: Math.PI },
   // East dispatch & staging yard (facing west)
   { x: 81.8, z: 2, rotY: -Math.PI / 2 },
   { x: 81.8, z: 24, rotY: -Math.PI / 2 },
@@ -643,30 +662,38 @@ function InstancedRoadMarkings() {
     for (const zLine of [11.0, 16.6, 23.8, 28.8]) {
       list.push({ x: 66.5, z: zLine, w: 12.4, d: 0.16, color: '#F8FAFC' });
     }
-    // West RM Staging stalls (X: -29.0..-16.5, Z: -3.0..1.0 & 1.8..5.8)
-    for (const zStall of [-3.0, 1.0, 1.8, 5.8]) {
-      list.push({ x: -22.75, z: zStall, w: 12.5, d: 0.16, color: '#FACC15' });
+    // West RM Staging stalls relocated to 2 North-South parallel bays along West fence (X: -29.6..-22.0, Z: -2.2..9.2)
+    for (const xStall of [-29.6, -26.0, -25.6, -22.0]) {
+      list.push({ x: xStall, z: 3.5, w: 0.16, d: 11.4, color: '#FACC15' });
     }
-    list.push({ x: -29.0, z: -1.0, w: 0.16, d: 4.0, color: '#FACC15' });
-    list.push({ x: -29.0, z: 3.8, w: 0.16, d: 4.0, color: '#FACC15' });
+    list.push({ x: -27.8, z: -2.2, w: 3.6, d: 0.16, color: '#FACC15' });
+    list.push({ x: -23.8, z: -2.2, w: 3.6, d: 0.16, color: '#FACC15' });
+    // Yellow lane divider separating Weighbridge IN (X=-18.5) from West Exit Return OUT (X=-13.0)
+    list.push({ x: -15.6, z: 17.0, w: 0.14, d: 18.0, color: '#FACC15' });
     // East FG Staging stalls (X: 73.5..81.5, Z: 6.0..17.5, 2 bays)
     for (const xStall of [73.5, 77.2, 77.8, 81.5]) {
       list.push({ x: xStall, z: 11.75, w: 0.16, d: 11.5, color: '#38BDF8' });
     }
     list.push({ x: 75.35, z: 6.0, w: 3.7, d: 0.16, color: '#38BDF8' });
     list.push({ x: 79.65, z: 6.0, w: 3.7, d: 0.16, color: '#38BDF8' });
-    // South Perimeter Road edge borders (Z=52.6 & Z=56.2)
+    // South Perimeter Staff Boulevard edge borders (Z=52.6 & Z=56.2 — zero heavy trucks)
     list.push({ x: 28, z: 52.6, w: 100, d: 0.12, color: '#FACC15' });
-    list.push({ x: 28, z: 56.2, w: 100, d: 0.12, color: '#FACC15' });
+    // South edge border leaves open asphalt entries for Parkir Motor (-11.5..7.5) & Parkir Mobil (14.3..40.7)
+    list.push({ x: -19.5, z: 56.2, w: 16.0, d: 0.12, color: '#FACC15' });
+    list.push({ x: 10.9, z: 56.2, w: 6.8, d: 0.12, color: '#FACC15' });
+    list.push({ x: 59.35, z: 56.2, w: 37.3, d: 0.12, color: '#FACC15' });
     // South road dashes (Z=54.4)
     for (let xDash = -20; xDash <= 76; xDash += 7) {
-      if (Math.abs(xDash - 12.0) < 3.0 || Math.abs(xDash - 26.4) < 2.5) continue;
+      if (Math.abs(xDash - 11.0) < 3.0) continue;
       list.push({ x: xDash, z: 54.4, w: 2.8, d: 0.14, color: '#E2E8F0' });
     }
-    // North ring road dashes (Z=-12.8)
-    for (let xDash = -22; xDash <= 74; xDash += 8) {
-      list.push({ x: xDash, z: -12.8, w: 3.2, d: 0.14, color: '#E2E8F0' });
+    // North Logistics 2-Lane Corridor (Eastbound IN Z=-8.55, Westbound OUT Z=-5.45)
+    for (let xDash = -16; xDash <= 68; xDash += 7) {
+      list.push({ x: xDash, z: -7.0, w: 2.8, d: 0.14, color: '#E2E8F0' });
     }
+    // North logistics corridor border curbs (Z=-10.4 & Z=-3.3)
+    list.push({ x: 26, z: -10.4, w: 94, d: 0.12, color: '#FACC15' });
+    list.push({ x: 26, z: -3.3, w: 94, d: 0.12, color: '#FACC15' });
     // East perimeter road dashes (X=71.2)
     for (let zDash = -6; zDash <= 40; zDash += 8) {
       list.push({ x: 71.2, z: zDash, w: 0.14, d: 3.0, color: '#E2E8F0' });
@@ -683,8 +710,10 @@ function InstancedRoadMarkings() {
       list.push({ x: xMoto, z: 62.3, w: 0.07, d: 2.2, color: '#F8FAFC' });
     }
     list.push({ x: -2.0, z: 60.9, w: 18.2, d: 0.1, color: '#FACC15' });
-    // Gate approach center lane separator outside west gate
-    list.push({ x: -34.5, z: 38.0, w: 7.0, d: 0.2, color: '#FACC15' });
+    // Gate approach lane dividers outside west gate (separating Truck IN 28.8, Truck OUT 34.4, Staff 43.4)
+    list.push({ x: -34.5, z: 31.6, w: 7.0, d: 0.18, color: '#FACC15' });
+    list.push({ x: -34.5, z: 38.8, w: 7.0, d: 0.2, color: '#FACC15' });
+    list.push({ x: -34.5, z: 43.4, w: 5.5, d: 0.12, color: '#E2E8F0' });
     return list;
   }, []);
 
@@ -724,9 +753,9 @@ function InstancedWheelStops() {
     for (let i = 0; i < 10; i++) {
       list.push({ x: 14.5 + i * 2.6 + 1.3, z: 62.75, w: 1.7, d: 0.2 });
     }
-    // West RM truck staging wheel stops
-    list.push({ x: -28.05, z: -1.0, w: 0.26, d: 2.6 });
-    list.push({ x: -28.05, z: 3.8, w: 0.26, d: 2.6 });
+    // West RM truck staging wheel stops (North-South bays along West fence)
+    list.push({ x: -27.8, z: -1.3, w: 2.6, d: 0.26 });
+    list.push({ x: -23.8, z: -1.3, w: 2.6, d: 0.26 });
     // East FG truck staging wheel stops
     list.push({ x: 75.35, z: 6.95, w: 2.4, d: 0.26 });
     list.push({ x: 79.65, z: 6.95, w: 2.4, d: 0.26 });
@@ -814,12 +843,28 @@ function MainGateComplex() {
     []
   );
   const tireGrateTex = useMemo(() => getTireWashGrateTexture(), []);
+  const truckInGateArmRef = useRef<THREE.Group>(null);
+  const truckOutGateArmRef = useRef<THREE.Group>(null);
+
+  useFrame(() => {
+    const truckTime = getVisualTruckTime();
+    const rm = evalRmTruckState(truckTime);
+    const fg = evalFgTruckState(truckTime);
+    if (truckInGateArmRef.current) {
+      truckInGateArmRef.current.rotation.x =
+        Math.max(rm.entryGateOpenRatio, fg.entryGateOpenRatio) * 1.32;
+    }
+    if (truckOutGateArmRef.current) {
+      truckOutGateArmRef.current.rotation.x =
+        Math.max(rm.exitGateOpenRatio, fg.exitGateOpenRatio) * 1.32;
+    }
+  });
 
   return (
     <group name="main-gate-complex">
-      {/* Steel Overhead Portal Gantry spanning Heavy Truck Lane & Staff Vehicle Lane */}
-      <group position={[-30.8, 0, 37.2]}>
-        {[-8.2, 0.8, 8.2].map((zOff) => (
+      {/* Steel Overhead Portal Gantry spanning 3 segregated lanes (Z=26.2..46.8) */}
+      <group position={[-30.8, 0, 36.5]}>
+        {[-10.3, 2.3, 10.3].map((zOff) => (
           <group key={zOff} position={[0, 0, zOff]}>
             <mesh position={[0, 0.25, 0]}>
               <boxGeometry args={[0.7, 0.5, 0.7]} />
@@ -833,11 +878,11 @@ function MainGateComplex() {
         ))}
         {/* Top spanning truss beam (4.8m clear height for trucks) */}
         <mesh position={[0, 5.45, 0]}>
-          <boxGeometry args={[0.68, 1.32, 16.8]} />
+          <boxGeometry args={[0.68, 1.32, 21.0]} />
           <meshStandardMaterial color="#0F172A" metalness={0.45} roughness={0.35} />
         </mesh>
         <mesh position={[0, 4.78, 0]}>
-          <boxGeometry args={[0.72, 0.08, 16.86]} />
+          <boxGeometry args={[0.72, 0.08, 21.06]} />
           <meshStandardMaterial
             color="#FEF08A"
             emissive="#FBBF24"
@@ -847,36 +892,67 @@ function MainGateComplex() {
         </mesh>
         {/* Portal signage both outside (West) and inside (East) */}
         <mesh position={[-0.36, 5.45, 0]} rotation={[0, -Math.PI / 2, 0]}>
-          <planeGeometry args={[10.4, 1.1]} />
+          <planeGeometry args={[12.4, 1.1]} />
           <meshBasicMaterial map={portalTex} />
         </mesh>
         <mesh position={[0.36, 5.45, 0]} rotation={[0, Math.PI / 2, 0]}>
-          <planeGeometry args={[10.4, 1.1]} />
+          <planeGeometry args={[12.4, 1.1]} />
           <meshBasicMaterial map={portalTex} />
         </mesh>
       </group>
 
-      {/* Raised Concrete Center Median Island & Pos Satpam · Food Defense */}
-      <group position={[-27.8, 0, 38.0]}>
+      {/* Concrete Lane Splitter Island between Truck IN (Z=28.8) & Truck OUT (Z=34.4) holding Entry Boom Gate */}
+      <group position={[-27.8, 0, 31.6]}>
         <mesh position={[0, 0.08, 0]} receiveShadow>
-          <boxGeometry args={[5.8, 0.16, 3.2]} />
+          <boxGeometry args={[5.2, 0.16, 0.7]} />
+          <meshStandardMaterial color="#CBD5E1" roughness={0.82} />
+        </mesh>
+        <mesh position={[0, 0.04, 0]}>
+          <boxGeometry args={[5.26, 0.08, 0.76]} />
+          <meshStandardMaterial color="#FACC15" roughness={0.55} />
+        </mesh>
+        {/* Entry Boom Gate (spans Lane 1 Truck IN north toward Z=26.2) */}
+        <group position={[-2.0, 0, -0.05]}>
+          <mesh position={[0, 0.56, 0]}>
+            <boxGeometry args={[0.4, 1.12, 0.4]} />
+            <meshStandardMaterial color="#16A34A" roughness={0.36} metalness={0.25} />
+          </mesh>
+          <group ref={truckInGateArmRef} position={[0, 0.96, -0.16]} userData={{ dynamic: true }}>
+            <mesh position={[0, 0, -2.5]}>
+              <boxGeometry args={[0.09, 0.11, 5.0]} />
+              <meshStandardMaterial color="#EF4444" roughness={0.38} />
+            </mesh>
+            {[-0.8, -1.9, -3.0, -4.1].map((zOff) => (
+              <mesh key={zOff} position={[0, 0, zOff]}>
+                <boxGeometry args={[0.1, 0.12, 0.44]} />
+                <meshStandardMaterial color="#FFFFFF" roughness={0.32} />
+              </mesh>
+            ))}
+          </group>
+        </group>
+      </group>
+
+      {/* Raised Concrete Center Median Island & Pos Satpam · Food Defense (between Truck OUT & Staff Lane) */}
+      <group position={[-27.8, 0, 38.8]}>
+        <mesh position={[0, 0.08, 0]} receiveShadow>
+          <boxGeometry args={[5.8, 0.16, 3.0]} />
           <meshStandardMaterial color="#CBD5E1" roughness={0.82} />
         </mesh>
         {/* Guardhouse body */}
         <mesh position={[0.2, 1.38, 0]}>
-          <boxGeometry args={[3.2, 2.45, 2.6]} />
+          <boxGeometry args={[3.2, 2.45, 2.5]} />
           <meshStandardMaterial color="#F8FAFC" roughness={0.48} metalness={0.06} />
         </mesh>
         <mesh position={[0.2, 0.58, 0]}>
-          <boxGeometry args={[3.24, 0.84, 2.64]} />
+          <boxGeometry args={[3.24, 0.84, 2.54]} />
           <meshStandardMaterial color="#334155" roughness={0.55} />
         </mesh>
         {/* Wrap tinted security observation windows */}
-        <mesh position={[0.2, 1.66, 1.31]}>
+        <mesh position={[0.2, 1.66, 1.26]}>
           <boxGeometry args={[2.5, 0.94, 0.04]} />
           <meshStandardMaterial color="#0F172A" roughness={0.12} metalness={0.45} />
         </mesh>
-        <mesh position={[0.2, 1.66, -1.31]}>
+        <mesh position={[0.2, 1.66, -1.26]}>
           <boxGeometry args={[2.5, 0.94, 0.04]} />
           <meshStandardMaterial color="#0F172A" roughness={0.12} metalness={0.45} />
         </mesh>
@@ -890,11 +966,11 @@ function MainGateComplex() {
         </mesh>
         {/* Modern cantilevered roof overhang */}
         <mesh position={[0.1, 2.7, 0]}>
-          <boxGeometry args={[4.4, 0.22, 3.6]} />
+          <boxGeometry args={[4.4, 0.22, 3.5]} />
           <meshStandardMaterial color="#1E293B" roughness={0.42} metalness={0.35} />
         </mesh>
         <mesh position={[0.1, 2.58, 0]}>
-          <boxGeometry args={[4.44, 0.05, 3.64]} />
+          <boxGeometry args={[4.44, 0.05, 3.54]} />
           <meshStandardMaterial
             color="#38BDF8"
             emissive="#38BDF8"
@@ -903,11 +979,11 @@ function MainGateComplex() {
           />
         </mesh>
         {/* Pos Satpam sign facing West, East, and South */}
-        <mesh position={[0.1, 3.16, 1.72]}>
+        <mesh position={[0.1, 3.16, 1.68]}>
           <planeGeometry args={[2.8, 0.7]} />
           <meshBasicMaterial map={gateSignTex} />
         </mesh>
-        <mesh position={[0.1, 3.16, -1.72]} rotation={[0, Math.PI, 0]}>
+        <mesh position={[0.1, 3.16, -1.68]} rotation={[0, Math.PI, 0]}>
           <planeGeometry args={[2.8, 0.7]} />
           <meshBasicMaterial map={gateSignTex} />
         </mesh>
@@ -917,18 +993,18 @@ function MainGateComplex() {
           <meshBasicMaterial map={smokeFreeTex} />
         </mesh>
 
-        {/* Heavy Truck Lane Boom Gate (North side of island, angled slightly open) */}
-        <group position={[-2.0, 0, -1.65]}>
+        {/* Exit Boom Gate (North side of island, spans Lane 2 Truck OUT toward Z=31.95) */}
+        <group position={[-2.0, 0, -1.45]}>
           <mesh position={[0, 0.56, 0]}>
             <boxGeometry args={[0.42, 1.12, 0.42]} />
             <meshStandardMaterial color="#F59E0B" roughness={0.36} metalness={0.25} />
           </mesh>
-          <group position={[0, 0.96, -0.18]} rotation={[0.18, 0, 0]}>
-            <mesh position={[0, 0, -3.0]}>
-              <boxGeometry args={[0.09, 0.11, 6.0]} />
+          <group ref={truckOutGateArmRef} position={[0, 0.96, -0.18]} userData={{ dynamic: true }}>
+            <mesh position={[0, 0, -2.65]}>
+              <boxGeometry args={[0.09, 0.11, 5.3]} />
               <meshStandardMaterial color="#EF4444" roughness={0.38} />
             </mesh>
-            {[-0.9, -2.1, -3.3, -4.5, -5.5].map((zOff) => (
+            {[-0.85, -1.95, -3.05, -4.15, -5.0].map((zOff) => (
               <mesh key={zOff} position={[0, 0, zOff]}>
                 <boxGeometry args={[0.1, 0.12, 0.44]} />
                 <meshStandardMaterial color="#FFFFFF" roughness={0.32} />
@@ -937,18 +1013,18 @@ function MainGateComplex() {
           </group>
         </group>
 
-        {/* Staff Vehicle Lane Boom Gate (South side of island, lowered) */}
-        <group position={[-2.0, 0, 1.65]}>
+        {/* Staff Vehicle Lane Boom Gate (South side of island, Lane 3 Z=40.4..46.4) */}
+        <group position={[-2.0, 0, 1.55]}>
           <mesh position={[0, 0.56, 0]}>
             <boxGeometry args={[0.42, 1.12, 0.42]} />
             <meshStandardMaterial color="#0284C7" roughness={0.36} metalness={0.25} />
           </mesh>
           <group position={[0, 0.96, 0.18]} rotation={[-0.04, 0, 0]}>
-            <mesh position={[0, 0, 2.5]}>
-              <boxGeometry args={[0.09, 0.11, 5.0]} />
+            <mesh position={[0, 0, 2.75]}>
+              <boxGeometry args={[0.09, 0.11, 5.5]} />
               <meshStandardMaterial color="#EF4444" roughness={0.38} />
             </mesh>
-            {[0.8, 1.9, 3.0, 4.1].map((zOff) => (
+            {[0.8, 1.9, 3.0, 4.1, 5.1].map((zOff) => (
               <mesh key={zOff} position={[0, 0, zOff]}>
                 <boxGeometry args={[0.1, 0.12, 0.44]} />
                 <meshStandardMaterial color="#FFFFFF" roughness={0.32} />
@@ -958,8 +1034,8 @@ function MainGateComplex() {
         </group>
       </group>
 
-      {/* Recessed Blue-Grated Tire-Wash / Disinfection Pit on Heavy Truck Lane */}
-      <group position={[-27.2, 0, 32.6]}>
+      {/* Recessed Blue-Grated Tire-Wash / Disinfection Pit strictly on Lane 1 (Heavy Truck IN, Z=28.8) */}
+      <group position={[-27.2, 0, 28.8]}>
         {/* Disinfection grate pit bed */}
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.008, 0]}>
           <planeGeometry args={[4.4, 4.2]} />
@@ -1029,8 +1105,8 @@ function TruckWeighbridge() {
 
   return (
     <group name="truck-weighbridge">
-      {/* Main raised steel diamond-treadplate weigh deck (X: -22.2..-18.8, Z: 16.5..26.5) */}
-      <group position={[-20.5, 0, 21.5]}>
+      {/* Main raised steel diamond-treadplate weigh deck (X: -20.2..-16.8, Z: 10.5..20.5) */}
+      <group position={[-18.5, 0, 15.5]}>
         {/* Structural pit frame */}
         <mesh position={[0, 0.09, 0]}>
           <boxGeometry args={[3.5, 0.18, 10.1]} />
@@ -1073,8 +1149,8 @@ function TruckWeighbridge() {
         </mesh>
       </group>
 
-      {/* Digital LED Weight Readout Display (24.850 KG) */}
-      <group position={[-17.8, 0, 27.2]} rotation={[0, -0.35, 0]}>
+      {/* Digital LED Weight Readout Display (West-South corner, clear of East exit lane) */}
+      <group position={[-22.2, 0, 21.8]} rotation={[0, -0.35, 0]}>
         <mesh position={[0, 0.15, 0]}>
           <boxGeometry args={[0.5, 0.3, 0.5]} />
           <meshStandardMaterial color="#CBD5E1" roughness={0.8} />
@@ -1111,8 +1187,8 @@ function TruckWeighbridge() {
         </mesh>
       </group>
 
-      {/* Compact Pos Timbang Operator Cabin */}
-      <group position={[-24.8, 0, 21.5]}>
+      {/* Compact Pos Timbang Operator Cabin (West side of relocated deck) */}
+      <group position={[-23.0, 0, 15.5]}>
         <mesh position={[0, 0.09, 0]}>
           <boxGeometry args={[3.1, 0.18, 3.7]} />
           <meshStandardMaterial color="#CBD5E1" roughness={0.82} />
@@ -1377,8 +1453,8 @@ function SegregatedStaffParking() {
         </mesh>
       </group>
 
-      {/* Car Parking Signpost */}
-      <group position={[14.2, 0, 57.9]}>
+      {/* Car Parking Signpost — placed cleanly on side divider (never blocking vehicle entry) */}
+      <group position={[13.3, 0, 57.6]}>
         <mesh position={[0, 1.2, 0]}>
           <cylinderGeometry args={[0.045, 0.055, 2.4, 10]} />
           <meshStandardMaterial color="#475569" metalness={0.7} roughness={0.35} />
@@ -1437,8 +1513,8 @@ function SegregatedStaffParking() {
         </mesh>
       </group>
 
-      {/* Motorcycle Parking Signpost */}
-      <group position={[7.4, 0, 57.9]}>
+      {/* Motorcycle Parking Signpost — placed cleanly on side divider (never blocking entry) */}
+      <group position={[8.5, 0, 57.6]}>
         <mesh position={[0, 1.2, 0]}>
           <cylinderGeometry args={[0.045, 0.055, 2.4, 10]} />
           <meshStandardMaterial color="#475569" metalness={0.7} roughness={0.35} />
@@ -1462,19 +1538,26 @@ function SegregatedStaffParking() {
   );
 }
 
-/** Raised concrete pedestrian sidewalk (Y=0.10m) with instanced Safety Yellow handrails & 3 Zebra Crosswalks */
+/**
+ * Raised concrete pedestrian sidewalks (Y=0.10m) with instanced Safety Yellow handrails & 2 Zebra Crosswalks.
+ * Designed so car & motorcycle parking entries along South Road (Z=56.2..58.1) are 100% OPEN and unobstructed:
+ * pedestrians walk behind wheel-stops along Rear Sidewalk (Z=64.5) -> Central Pedestrian Spine (X=11.0)
+ * -> Main Zebra Crosswalk (X=11.0, Z=54.4) -> Staff Entrance EXIT-08.
+ */
 function RaisedSidewalksAndCrosswalks() {
   const postRef = useRef<THREE.InstancedMesh>(null);
   const railRef = useRef<THREE.InstancedMesh>(null);
   const zebraTex = useMemo(() => getZebraCrosswalkTexture(), []);
 
   const slabs: { x: number; z: number; w: number; d: number }[] = [
-    // West sidewalk south from Pos Satpam pedestrian wicket (X=-27.8, Z=45.4..57.7)
-    { x: -27.8, z: 51.55, w: 1.4, d: 12.3 },
-    // South continuous raised sidewalk separating pedestrians from South Perimeter Road (Z=57.0)
-    { x: 6.5, z: 57.0, w: 70.0, d: 1.4 },
-    // Main Staff Entrance spur leading into EXIT-08 (clear of EXIT-08 evac X=12.0 & Bay 1 X=13.8)
-    { x: 10.45, z: 48.3, w: 1.25, d: 8.6 },
+    // West sidewalk south from Pos Satpam pedestrian wicket (X=-27.8, Z=46.8..65.15 — clears Staff Lane 3)
+    { x: -27.8, z: 55.975, w: 1.4, d: 18.35 },
+    // Rear safe sidewalk BEHIND WWTP, Parkir Motor, Parkir Mobil & Front Flag Plaza (Z=64.5)
+    { x: 12.85, z: 64.5, w: 81.3, d: 1.3 },
+    // Central Pedestrian Spine between Parkir Motor (max X=7.5) & Parkir Mobil (min X=14.3)
+    { x: 11.0, z: 60.4, w: 2.0, d: 7.4 },
+    // Main Staff Entrance spur leading into EXIT-08 (clear of Bay 1 X=13.8)
+    { x: 10.45, z: 48.3, w: 1.3, d: 8.6 },
     // Entrance landing flare at EXIT-08 door
     { x: 11.4, z: 44.5, w: 3.1, d: 1.2 },
   ];
@@ -1499,15 +1582,14 @@ function RaisedSidewalksAndCrosswalks() {
       }
     };
 
-    // East edge of west Pos Satpam sidewalk
-    addRailRun(-27.15, 45.6, -27.15, 56.3);
-    // North road-facing edge of south sidewalk (split neatly at Main & Secondary Crosswalks)
-    addRailRun(-26.9, 56.36, 10.4, 56.36);
-    addRailRun(13.6, 56.36, 25.0, 56.36);
-    addRailRun(27.8, 56.36, 41.2, 56.36);
+    // East edge of west Pos Satpam sidewalk (protecting pedestrians from gate traffic)
+    addRailRun(-27.15, 47.0, -27.15, 63.8);
+    // West & East edges of Central Pedestrian Spine (separating walkers from Motor & Car bays)
+    addRailRun(10.05, 56.9, 10.05, 63.8);
+    addRailRun(11.95, 56.9, 11.95, 63.8);
     // Outer edges of EXIT-08 staff entrance spur (stopping clear of South Evac Spine Z=51.8)
-    addRailRun(9.88, 44.8, 9.88, 51.0);
-    addRailRun(11.02, 45.2, 11.02, 51.0);
+    addRailRun(9.86, 44.8, 9.86, 51.0);
+    addRailRun(11.04, 45.2, 11.04, 51.0);
 
     return { posts: pList, rails: rList };
   }, []);
@@ -1568,87 +1650,418 @@ function RaisedSidewalksAndCrosswalks() {
         <meshStandardMaterial color="#FACC15" roughness={0.36} metalness={0.22} />
       </instancedMesh>
 
-      {/* 3 Crisp Zebra Crosswalks */}
-      {/* 1. Main Staff Entrance Crosswalk (Parkir -> EXIT-08) */}
-      <mesh rotation={[-Math.PI / 2, 0, Math.PI / 2]} position={[12.0, -0.008, 54.4]}>
+      {/* 2 Crisp Zebra Crosswalks (never intersecting parking stalls) */}
+      {/* 1. Main Staff Entrance Crosswalk (Central Pedestrian Spine X=11.0 -> EXIT-08) */}
+      <mesh rotation={[-Math.PI / 2, 0, Math.PI / 2]} position={[11.0, -0.008, 54.4]}>
         <planeGeometry args={[3.5, 2.6]} />
         <meshBasicMaterial map={zebraTex} polygonOffset polygonOffsetFactor={-2} />
       </mesh>
-      {/* 2. Secondary Car Park Crosswalk (aligned with Bay 2A/2B gap -> EXIT-09) */}
-      <mesh rotation={[-Math.PI / 2, 0, Math.PI / 2]} position={[26.4, -0.008, 54.4]}>
-        <planeGeometry args={[3.5, 2.2]} />
-        <meshBasicMaterial map={zebraTex} polygonOffset polygonOffsetFactor={-2} />
-      </mesh>
-      {/* 3. West Gate Staff Lane Crosswalk (Pos Satpam -> Raised South Sidewalk) */}
-      <mesh rotation={[-Math.PI / 2, 0, Math.PI / 2]} position={[-27.8, -0.008, 42.5]}>
-        <planeGeometry args={[5.4, 2.1]} />
+      {/* 2. West Gate Staff Lane Crosswalk (Pos Satpam -> Raised West Sidewalk, Z=43.4) */}
+      <mesh rotation={[-Math.PI / 2, 0, Math.PI / 2]} position={[-27.8, -0.008, 43.4]}>
+        <planeGeometry args={[5.8, 2.1]} />
         <meshBasicMaterial map={zebraTex} polygonOffset polygonOffsetFactor={-2} />
       </mesh>
     </group>
   );
 }
 
-/** 3 Campus Flagpoles in a landscaped green planter island near South Main Entrance */
+/**
+ * Front Ceremonial Flagpole Plaza & Landscaped Front Gardens directly in front of the factory facade
+ * (X=34.0, Z=48.0 — centered directly below the main factory facade signboard!).
+ * Protocol per UU No. 24 Tahun 2009:
+ * - Center pole (HIGHEST, 9.4 m): Bendera Negara Republik Indonesia (Merah Putih)
+ * - Left pole (7.8 m): Bendera Perusahaan (Bu Rita Bakery)
+ * - Right pole (7.8 m): Bendera K3
+ */
 function FlagpolePlanterIsland() {
   const flagIdTex = useMemo(() => getFlagTexture('indonesia'), []);
   const flagK3Tex = useMemo(() => getFlagTexture('k3'), []);
   const flagCorpTex = useMemo(() => getFlagTexture('corporate'), []);
+  const monumentTex = useMemo(
+    () =>
+      getLabelTexture('PT BU RITA BAKERY INDONESIA', 'FSSC 22000 · GMP · HACCP · HALAL CERTIFIED', {
+        bg: '#0F172A',
+        fg: '#FFFFFF',
+        subFg: '#FACC15',
+        border: '#F59E0B',
+        width: 512,
+        height: 112,
+        fontSize: 30,
+        subFontSize: 17,
+      }),
+    []
+  );
 
-  const flag1Ref = useRef<THREE.Group>(null);
-  const flag2Ref = useRef<THREE.Group>(null);
-  const flag3Ref = useRef<THREE.Group>(null);
+  const flagIdRef = useRef<THREE.Group>(null);
+  const flagCorpRef = useRef<THREE.Group>(null);
+  const flagK3Ref = useRef<THREE.Group>(null);
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
-    if (flag1Ref.current) flag1Ref.current.rotation.y = 0.25 + Math.sin(t * 1.9) * 0.14;
-    if (flag2Ref.current) flag2Ref.current.rotation.y = 0.25 + Math.sin(t * 2.1 + 1.1) * 0.14;
-    if (flag3Ref.current) flag3Ref.current.rotation.y = 0.25 + Math.sin(t * 1.7 + 2.2) * 0.14;
+    if (flagCorpRef.current) flagCorpRef.current.rotation.y = 0.25 + Math.sin(t * 1.9) * 0.14;
+    if (flagIdRef.current) flagIdRef.current.rotation.y = 0.25 + Math.sin(t * 2.1 + 1.1) * 0.14;
+    if (flagK3Ref.current) flagK3Ref.current.rotation.y = 0.25 + Math.sin(t * 1.7 + 2.2) * 0.14;
   });
 
+  // Indonesia (Merah Putih) is CENTER & TALLEST per UU No. 24 Tahun 2009
   const poles = [
-    { x: -1.35, h: 7.4, tex: flagIdTex, ref: flag1Ref },
-    { x: 0, h: 8.1, tex: flagCorpTex, ref: flag2Ref },
-    { x: 1.35, h: 7.4, tex: flagK3Tex, ref: flag3Ref },
+    { x: -2.0, h: 7.8, flagW: 1.56, flagH: 1.04, tex: flagCorpTex, ref: flagCorpRef },
+    { x: 0, h: 9.4, flagW: 1.84, flagH: 1.22, tex: flagIdTex, ref: flagIdRef },
+    { x: 2.0, h: 7.8, flagW: 1.56, flagH: 1.04, tex: flagK3Tex, ref: flagK3Ref },
   ];
 
   return (
-    <group name="campus-flagpole-island" position={[7.5, 0, 47.8]}>
-      {/* Raised concrete planter border */}
-      <mesh position={[0, 0.11, 0]}>
-        <boxGeometry args={[4.2, 0.22, 2.8]} />
-        <meshStandardMaterial color="#E2E8F0" roughness={0.78} />
-      </mesh>
-      {/* Green landscaped turf inset */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.228, 0]}>
-        <planeGeometry args={[3.76, 2.36]} />
-        <meshStandardMaterial color="#5D9A54" roughness={0.92} />
-      </mesh>
-      {poles.map((p, idx) => (
-        <group key={idx} position={[p.x, 0.22, 0]}>
-          {/* Plinth collar */}
-          <mesh position={[0, 0.1, 0]}>
-            <cylinderGeometry args={[0.18, 0.24, 0.2, 12]} />
-            <meshStandardMaterial color="#CBD5E1" roughness={0.75} />
+    <group name="front-campus-gardens-and-flags">
+      {/* Flanking Front-of-House Green Gardens along South Facade (cleanly clearing EXIT-08, EXIT-09, EXIT-11) */}
+      {[
+        { x: 19.6, z: 48.0, w: 9.6, d: 4.4 },
+        { x: 50.4, z: 48.0, w: 6.4, d: 4.4 },
+        // Welcome green parks flanking staff parking along south side (zero odor, replacing old SW WWTP)
+        { x: -19.4, z: 60.7, w: 12.6, d: 5.4 },
+        { x: 53.4, z: 60.7, w: 9.2, d: 5.4 },
+      ].map((g, i) => (
+        <group key={i} position={[g.x, 0, g.z]}>
+          <mesh position={[0, 0.07, 0]} receiveShadow>
+            <boxGeometry args={[g.w, 0.14, g.d]} />
+            <meshStandardMaterial color="#E2E8F0" roughness={0.82} />
           </mesh>
-          {/* Tapered aluminum pole */}
-          <mesh position={[0, p.h / 2, 0]}>
-            <cylinderGeometry args={[0.04, 0.085, p.h, 12]} />
-            <meshStandardMaterial color="#E2E8F0" metalness={0.82} roughness={0.24} />
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.148, 0]}>
+            <planeGeometry args={[g.w - 0.5, g.d - 0.5]} />
+            <meshStandardMaterial color="#5D9A54" roughness={0.92} />
           </mesh>
-          {/* Golden finial sphere */}
-          <mesh position={[0, p.h + 0.1, 0]}>
-            <sphereGeometry args={[0.11, 10, 8]} />
-            <meshStandardMaterial color="#F59E0B" metalness={0.85} roughness={0.22} />
-          </mesh>
-          {/* Gently waving banner flag */}
-          <group ref={p.ref} position={[0.06, p.h - 0.62, 0]}>
-            <mesh position={[0.78, 0, 0]}>
-              <planeGeometry args={[1.56, 1.04]} />
-              <meshStandardMaterial map={p.tex} side={THREE.DoubleSide} roughness={0.75} />
-            </mesh>
-          </group>
         </group>
       ))}
+
+      {/* Central Ceremonial Flagpole Plaza directly in front of main facade signboard (X=34.0, Z=48.0) */}
+      <group name="campus-flagpole-island" position={[34.0, 0, 48.0]}>
+        {/* Architectural stone plaza base */}
+        <mesh position={[0, 0.08, 0]} receiveShadow>
+          <boxGeometry args={[10.0, 0.16, 4.6]} />
+          <meshStandardMaterial color="#E2E8F0" roughness={0.78} />
+        </mesh>
+        {/* Green landscaped lawn border inside plaza */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.168, 0]}>
+          <planeGeometry args={[9.4, 4.0]} />
+          <meshStandardMaterial color="#5D9A54" roughness={0.92} />
+        </mesh>
+        {/* Central ceremonial paving pad */}
+        <mesh position={[0, 0.21, -0.25]}>
+          <boxGeometry args={[6.4, 0.1, 2.4]} />
+          <meshStandardMaterial color="#CBD5E1" roughness={0.72} />
+        </mesh>
+        {/* Low corporate monument wall facing South (toward main road & arriving visitors/staff) */}
+        <group position={[0, 0.16, 1.65]}>
+          <mesh position={[0, 0.54, 0]}>
+            <boxGeometry args={[5.2, 1.08, 0.42]} />
+            <meshStandardMaterial color="#1E293B" roughness={0.48} metalness={0.22} />
+          </mesh>
+          <mesh position={[0, 1.1, 0]}>
+            <boxGeometry args={[5.28, 0.06, 0.48]} />
+            <meshStandardMaterial color="#F59E0B" roughness={0.35} />
+          </mesh>
+          {/* Front (South) & back (North) monument signage */}
+          <mesh position={[0, 0.56, 0.22]}>
+            <planeGeometry args={[4.8, 0.94]} />
+            <meshBasicMaterial map={monumentTex} />
+          </mesh>
+          <mesh position={[0, 0.56, -0.22]} rotation={[0, Math.PI, 0]}>
+            <planeGeometry args={[4.8, 0.94]} />
+            <meshBasicMaterial map={monumentTex} />
+          </mesh>
+        </group>
+
+        {poles.map((p, idx) => (
+          <group key={idx} position={[p.x, 0.26, -0.25]}>
+            {/* Stepped concrete plinth */}
+            <mesh position={[0, 0.14, 0]}>
+              <cylinderGeometry args={[0.22, 0.3, 0.28, 12]} />
+              <meshStandardMaterial color="#94A3B8" roughness={0.75} />
+            </mesh>
+            {/* Tapered brushed stainless flagpole */}
+            <mesh position={[0, p.h / 2, 0]}>
+              <cylinderGeometry args={[0.045, 0.095, p.h, 12]} />
+              <meshStandardMaterial color="#E2E8F0" metalness={0.85} roughness={0.22} />
+            </mesh>
+            {/* Golden finial sphere */}
+            <mesh position={[0, p.h + 0.12, 0]}>
+              <sphereGeometry args={[0.13, 10, 8]} />
+              <meshStandardMaterial color="#F59E0B" metalness={0.85} roughness={0.22} />
+            </mesh>
+            {/* Gently waving banner flag */}
+            <group ref={p.ref} position={[0.06, p.h - p.flagH * 0.58, 0]} userData={{ dynamic: true }}>
+              <mesh position={[p.flagW / 2, 0, 0]}>
+                <planeGeometry args={[p.flagW, p.flagH]} />
+                <meshStandardMaterial map={p.tex} side={THREE.DoubleSide} roughness={0.75} />
+              </mesh>
+            </group>
+          </group>
+        ))}
+      </group>
+    </group>
+  );
+}
+
+/**
+ * Wastewater Treatment Plant (WWTP / IPAL) located in the NORTHWEST Rear/Downwind Compound
+ * (X: -2.0..11.4, Z: -16.4..-10.6 — only 10.6 m from the production hall for short gravity drainage,
+ * > 68 m away from all staff parking & canteen for zero odor, and > 21 m downwind/west of WTP Bay 3).
+ */
+function WwtpPlant() {
+  const wwtpSignTex = useMemo(
+    () =>
+      getLabelTexture('WWTP / IPAL', 'PENGOLAHAN AIR LIMBAH · BAKU MUTU KLHK', {
+        bg: '#0F172A',
+        fg: '#4ADE80',
+        subFg: '#E2E8F0',
+        border: '#22C55E',
+        width: 512,
+        height: 112,
+        fontSize: 34,
+        subFontSize: 17,
+      }),
+    []
+  );
+  const greaseTex = useMemo(
+    () =>
+      getLabelTexture('GREASE TRAP', 'EKUALISASI', {
+        bg: '#1E293B',
+        fg: '#FACC15',
+        subFg: '#CBD5E1',
+        width: 256,
+        height: 64,
+        fontSize: 24,
+        subFontSize: 15,
+      }),
+    []
+  );
+  const aerasiTex = useMemo(
+    () =>
+      getLabelTexture('BIO-AERASI', 'BLOWER O2', {
+        bg: '#0C4A6E',
+        fg: '#38BDF8',
+        subFg: '#E0F2FE',
+        width: 256,
+        height: 64,
+        fontSize: 24,
+        subFontSize: 15,
+      }),
+    []
+  );
+  const clarifierTex = useMemo(
+    () =>
+      getLabelTexture('CLARIFIER', 'EFFLUENT KLHK', {
+        bg: '#064E3B',
+        fg: '#34D399',
+        subFg: '#D1FAE5',
+        width: 256,
+        height: 64,
+        fontSize: 24,
+        subFontSize: 15,
+      }),
+    []
+  );
+
+  return (
+    <group name="wwtp-plant" position={[4.7, 0, -13.5]}>
+      {/* Raised Concrete Compound Slab (13.4 m x 5.8 m) */}
+      <mesh position={[0, 0.08, 0]} receiveShadow>
+        <boxGeometry args={[13.4, 0.16, 5.8]} />
+        <meshStandardMaterial color="#CBD5E1" roughness={0.82} />
+      </mesh>
+      {/* Green environmental accent curb facing South (North Service Road) */}
+      <mesh position={[0, 0.168, 2.82]}>
+        <boxGeometry args={[13.4, 0.02, 0.16]} />
+        <meshStandardMaterial color="#16A34A" roughness={0.5} />
+      </mesh>
+
+      {/* 1. Grease Trap & Equalization Basin (East side, closest to production drains) */}
+      <group position={[4.2, 0.16, -0.2]}>
+        <mesh position={[0, 0.72, 0]}>
+          <boxGeometry args={[3.0, 1.44, 3.6]} />
+          <meshStandardMaterial color="#94A3B8" roughness={0.78} />
+        </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 1.38, 0]}>
+          <planeGeometry args={[2.65, 3.25]} />
+          <meshStandardMaterial color="#78716C" roughness={0.28} metalness={0.18} />
+        </mesh>
+        {[-0.55, 0.55].map((bx, i) => (
+          <mesh key={i} position={[bx, 1.4, 0]}>
+            <boxGeometry args={[0.08, 0.12, 3.28]} />
+            <meshStandardMaterial color="#CBD5E1" metalness={0.75} roughness={0.3} />
+          </mesh>
+        ))}
+        <mesh position={[0, 1.47, 1.35]}>
+          <boxGeometry args={[2.9, 0.06, 0.65]} />
+          <meshStandardMaterial color="#475569" metalness={0.65} roughness={0.42} />
+        </mesh>
+        <mesh position={[0, 1.0, 1.82]}>
+          <planeGeometry args={[1.9, 0.48]} />
+          <meshBasicMaterial map={greaseTex} />
+        </mesh>
+      </group>
+
+      {/* 2. Aerobic Bio-Reactor / Aeration Basin (Center) */}
+      <group position={[0.4, 0.16, -0.2]}>
+        <mesh position={[0, 0.82, 0]}>
+          <boxGeometry args={[3.8, 1.64, 3.8]} />
+          <meshStandardMaterial color="#94A3B8" roughness={0.78} />
+        </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 1.58, 0]}>
+          <planeGeometry args={[3.44, 3.44]} />
+          <meshStandardMaterial color="#0EA5E9" roughness={0.22} metalness={0.25} />
+        </mesh>
+        {[-0.95, 0, 0.95].map((az, i) => (
+          <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[0, 1.6, az]}>
+            <planeGeometry args={[3.0, 0.22]} />
+            <meshBasicMaterial color="#E0F2FE" transparent opacity={0.72} />
+          </mesh>
+        ))}
+        <mesh position={[0, 1.68, 0]}>
+          <boxGeometry args={[3.86, 0.08, 0.68]} />
+          <meshStandardMaterial color="#475569" metalness={0.68} roughness={0.38} />
+        </mesh>
+        {[-0.32, 0.32].map((rz, i) => (
+          <mesh key={i} position={[0, 2.22, rz]}>
+            <boxGeometry args={[3.86, 0.05, 0.05]} />
+            <meshStandardMaterial color="#FACC15" roughness={0.38} />
+          </mesh>
+        ))}
+        <mesh position={[0, 1.05, 1.92]}>
+          <planeGeometry args={[1.9, 0.48]} />
+          <meshBasicMaterial map={aerasiTex} />
+        </mesh>
+      </group>
+
+      {/* 3. Circular Secondary Clarifier Tank with Scraper Bridge (West-Center) */}
+      <group position={[-3.45, 0.16, -0.2]}>
+        <mesh position={[0, 0.85, 0]}>
+          <cylinderGeometry args={[1.72, 1.72, 1.7, 20]} />
+          <meshStandardMaterial color="#94A3B8" roughness={0.76} />
+        </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 1.64, 0]}>
+          <circleGeometry args={[1.56, 20]} />
+          <meshStandardMaterial color="#14B8A6" roughness={0.18} metalness={0.28} />
+        </mesh>
+        <mesh position={[0, 1.7, 0]}>
+          <cylinderGeometry args={[0.32, 0.32, 0.28, 12]} />
+          <meshStandardMaterial color="#334155" metalness={0.7} roughness={0.35} />
+        </mesh>
+        <mesh position={[0, 1.82, 0]}>
+          <boxGeometry args={[3.48, 0.1, 0.46]} />
+          <meshStandardMaterial color="#475569" metalness={0.68} roughness={0.36} />
+        </mesh>
+        <mesh position={[0, 2.25, 0.22]}>
+          <boxGeometry args={[3.48, 0.045, 0.045]} />
+          <meshStandardMaterial color="#FACC15" roughness={0.38} />
+        </mesh>
+        <mesh position={[0, 2.25, -0.22]}>
+          <boxGeometry args={[3.48, 0.045, 0.045]} />
+          <meshStandardMaterial color="#FACC15" roughness={0.38} />
+        </mesh>
+        <mesh position={[0, 1.05, 1.75]}>
+          <planeGeometry args={[1.9, 0.48]} />
+          <meshBasicMaterial map={clarifierTex} />
+        </mesh>
+      </group>
+
+      {/* 4. Blower Skid, Chemical Dosing & WWTP Control Panel (West end) */}
+      <group position={[-5.75, 0.16, -0.2]}>
+        {[-0.85, 0.0].map((bz, i) => (
+          <mesh key={i} position={[0, 0.42, bz]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.26, 0.26, 0.86, 12]} />
+            <meshStandardMaterial color="#0284C7" metalness={0.45} roughness={0.35} />
+          </mesh>
+        ))}
+        <mesh position={[0, 0.55, 1.15]}>
+          <cylinderGeometry args={[0.36, 0.36, 1.1, 12]} />
+          <meshStandardMaterial color="#FACC15" roughness={0.38} />
+        </mesh>
+        <mesh position={[0, 0.95, 2.0]}>
+          <boxGeometry args={[0.8, 1.5, 0.48]} />
+          <meshStandardMaterial color="#334155" metalness={0.55} roughness={0.4} />
+        </mesh>
+        <mesh position={[0, 1.32, 2.26]}>
+          <boxGeometry args={[0.42, 0.24, 0.03]} />
+          <meshStandardMaterial
+            color="#22C55E"
+            emissive="#22C55E"
+            emissiveIntensity={1.2}
+            toneMapped={false}
+          />
+        </mesh>
+      </group>
+
+      {/* 5. Effluent Biological Indicator Pond (South-East strip facing service road) */}
+      <group position={[2.2, 0.16, 2.22]}>
+        <mesh position={[0, 0.24, 0]}>
+          <boxGeometry args={[5.4, 0.48, 0.9]} />
+          <meshStandardMaterial color="#94A3B8" roughness={0.8} />
+        </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.46, 0]}>
+          <planeGeometry args={[5.05, 0.62]} />
+          <meshStandardMaterial color="#34D399" roughness={0.15} metalness={0.22} />
+        </mesh>
+      </group>
+
+      {/* Interconnecting Process Pipes between Grease Trap -> Aerasi -> Clarifier */}
+      <mesh position={[2.35, 1.15, -0.2]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.08, 0.08, 0.75, 10]} />
+        <meshStandardMaterial color="#475569" metalness={0.65} roughness={0.35} />
+      </mesh>
+      <mesh position={[-1.58, 1.22, -0.2]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.08, 0.08, 0.75, 10]} />
+        <meshStandardMaterial color="#0284C7" metalness={0.55} roughness={0.32} />
+      </mesh>
+
+      {/* Flush underground wastewater gravity trench & inspection manholes crossing north service road */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[4.2, 0.008, 8.2]}>
+        <planeGeometry args={[0.45, 10.6]} />
+        <meshStandardMaterial color="#475569" metalness={0.55} roughness={0.65} />
+      </mesh>
+      {[3.4, 11.4].map((mz, i) => (
+        <mesh key={i} position={[4.2, 0.014, mz]}>
+          <cylinderGeometry args={[0.38, 0.38, 0.02, 14]} />
+          <meshStandardMaterial color="#334155" metalness={0.65} roughness={0.55} />
+        </mesh>
+      ))}
+
+      {/* Perimeter Safety Fence (West, East, North; South has vacuum truck access gate facing service road) */}
+      {[
+        { x: -6.65, z: 0, w: 0.06, d: 5.7 },
+        { x: 6.65, z: 0, w: 0.06, d: 5.7 },
+        { x: 0, z: -2.85, w: 13.3, d: 0.06 },
+        { x: -4.4, z: 2.85, w: 4.5, d: 0.06 },
+        { x: 4.4, z: 2.85, w: 4.5, d: 0.06 },
+      ].map((f, i) => (
+        <mesh key={i} position={[f.x, 0.72, f.z]}>
+          <boxGeometry args={[f.w, 1.12, f.d]} />
+          <meshStandardMaterial color="#475569" transparent opacity={0.32} roughness={0.55} />
+        </mesh>
+      ))}
+
+      {/* Prominent WWTP / IPAL Signboard facing South (towards building & camera) and North */}
+      <group position={[0, 0, 2.88]}>
+        <mesh position={[-1.6, 1.45, 0]}>
+          <cylinderGeometry args={[0.05, 0.055, 2.9, 10]} />
+          <meshStandardMaterial color="#334155" metalness={0.7} roughness={0.35} />
+        </mesh>
+        <mesh position={[1.6, 1.45, 0]}>
+          <cylinderGeometry args={[0.05, 0.055, 2.9, 10]} />
+          <meshStandardMaterial color="#334155" metalness={0.7} roughness={0.35} />
+        </mesh>
+        <mesh position={[0, 2.7, 0]}>
+          <boxGeometry args={[3.8, 0.88, 0.08]} />
+          <meshStandardMaterial color="#0F172A" />
+        </mesh>
+        <mesh position={[0, 2.7, 0.048]}>
+          <planeGeometry args={[3.68, 0.8]} />
+          <meshBasicMaterial map={wwtpSignTex} />
+        </mesh>
+        <mesh position={[0, 2.7, -0.048]} rotation={[0, Math.PI, 0]}>
+          <planeGeometry args={[3.68, 0.8]} />
+          <meshBasicMaterial map={wwtpSignTex} />
+        </mesh>
+      </group>
     </group>
   );
 }
@@ -1704,8 +2117,8 @@ function CampusSignageAndArrows() {
   );
 
   const speedPosts: [number, number, number][] = [
-    [-24.2, 29.5, 0],
-    [-24.2, 46.2, Math.PI / 2],
+    [-24.5, 25.6, 0],
+    [-24.5, 47.4, Math.PI / 2],
     [42.0, 52.3, 0],
   ];
 
@@ -1734,7 +2147,7 @@ function CampusSignageAndArrows() {
       ))}
 
       {/* Staging Area Upright Signs */}
-      <group position={[-28.8, 0, -3.5]}>
+      <group position={[-25.8, 0, -2.9]}>
         <mesh position={[0, 1.35, 0]}>
           <cylinderGeometry args={[0.05, 0.055, 2.7, 10]} />
           <meshStandardMaterial color="#475569" metalness={0.7} roughness={0.35} />
@@ -1764,12 +2177,12 @@ function CampusSignageAndArrows() {
       </group>
 
       {/* Painted Staging Bay Floor Labels */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-15.0, -0.011, -1.0]}>
-        <planeGeometry args={[3.4, 0.68]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-27.8, -0.011, 10.2]}>
+        <planeGeometry args={[3.2, 0.64]} />
         <meshBasicMaterial map={rm1PadTex} transparent depthWrite={false} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-15.0, -0.011, 3.8]}>
-        <planeGeometry args={[3.4, 0.68]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-23.8, -0.011, 10.2]}>
+        <planeGeometry args={[3.2, 0.64]} />
         <meshBasicMaterial map={rm2PadTex} transparent depthWrite={false} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[75.35, -0.011, 18.6]}>
@@ -1781,30 +2194,51 @@ function CampusSignageAndArrows() {
         <meshBasicMaterial map={fg2PadTex} transparent depthWrite={false} />
       </mesh>
 
-      {/* Asphalt ONE WAY / Directional Arrows */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-23.0, -0.011, 32.6]}>
-        <planeGeometry args={[3.4, 1.7]} />
+      {/* Asphalt ONE WAY / Segregated Directional Arrows */}
+      {/* Lane 1: Truck IN (Z=28.8 East -> Weighbridge North) */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-23.8, -0.011, 28.8]}>
+        <planeGeometry args={[3.2, 1.5]} />
         <meshBasicMaterial map={oneWayArrowTex} transparent depthWrite={false} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, Math.PI / 2]} position={[-20.5, -0.011, 30.2]}>
+      <mesh rotation={[-Math.PI / 2, 0, Math.PI / 2]} position={[-18.5, -0.011, 24.8]}>
         <planeGeometry args={[2.6, 1.3]} />
         <meshBasicMaterial map={plainArrowTex} transparent depthWrite={false} />
       </mesh>
+      {/* Lane 2: Truck OUT (West Exit Return X=-13.0 South -> Z=34.4 West) */}
+      <mesh rotation={[-Math.PI / 2, 0, -Math.PI / 2]} position={[-13.0, -0.011, 22.0]}>
+        <planeGeometry args={[2.8, 1.4]} />
+        <meshBasicMaterial map={oneWayArrowTex} transparent depthWrite={false} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, Math.PI]} position={[-22.0, -0.011, 34.4]}>
+        <planeGeometry args={[3.2, 1.5]} />
+        <meshBasicMaterial map={oneWayArrowTex} transparent depthWrite={false} />
+      </mesh>
+      {/* South Staff Boulevard (2-way staff vehicles, zero trucks) */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[2, -0.011, 54.4]}>
-        <planeGeometry args={[3.2, 1.6]} />
+        <planeGeometry args={[3.0, 1.4]} />
+        <meshBasicMaterial map={plainArrowTex} transparent depthWrite={false} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, Math.PI]} position={[34, -0.011, 54.4]}>
+        <planeGeometry args={[3.0, 1.4]} />
+        <meshBasicMaterial map={plainArrowTex} transparent depthWrite={false} />
+      </mesh>
+      {/* North Logistics 2-Lane Corridor (Eastbound IN Z=-8.55, Westbound OUT Z=-5.45) */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[15, -0.011, -8.55]}>
+        <planeGeometry args={[3.0, 1.3]} />
         <meshBasicMaterial map={oneWayArrowTex} transparent depthWrite={false} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[34, -0.011, 54.4]}>
-        <planeGeometry args={[3.2, 1.6]} />
+      <mesh rotation={[-Math.PI / 2, 0, Math.PI]} position={[15, -0.011, -5.45]}>
+        <planeGeometry args={[3.0, 1.3]} />
         <meshBasicMaterial map={oneWayArrowTex} transparent depthWrite={false} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[12, -0.011, -12.8]}>
-        <planeGeometry args={[3.2, 1.6]} />
-        <meshBasicMaterial map={oneWayArrowTex} transparent depthWrite={false} />
+      {/* East Road bidirectional indicator */}
+      <mesh rotation={[-Math.PI / 2, 0, -Math.PI / 2]} position={[71.2, -0.011, 4.0]}>
+        <planeGeometry args={[2.8, 1.4]} />
+        <meshBasicMaterial map={plainArrowTex} transparent depthWrite={false} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, -Math.PI / 2]} position={[71.2, -0.011, 30.0]}>
-        <planeGeometry args={[3.2, 1.6]} />
-        <meshBasicMaterial map={oneWayArrowTex} transparent depthWrite={false} />
+      <mesh rotation={[-Math.PI / 2, 0, Math.PI / 2]} position={[71.2, -0.011, 24.0]}>
+        <planeGeometry args={[2.8, 1.4]} />
+        <meshBasicMaterial map={plainArrowTex} transparent depthWrite={false} />
       </mesh>
     </group>
   );
@@ -1901,20 +2335,17 @@ interface ExteriorEvacSeg {
 }
 
 const EXTERIOR_EVAC_PATHS: ExteriorEvacSeg[] = [
-  // North exterior evacuation footpath (Z = -2.6, X = 2.1..55.0) serving EXIT-01..04 & EXIT-10 -> TK-02
-  { id: 'ext-evac-n-west', x: 16.05, z: -2.6, len: 27.9, wid: 0.85, rotY: 0 },
-  { id: 'ext-evac-n-east', x: 42.5, z: -2.6, len: 25.0, wid: 0.85, rotY: Math.PI },
-  { id: 'ext-evac-n-tk2', x: 30.0, z: -4.1, len: 3.1, wid: 0.9, rotY: Math.PI / 2 },
+  // North exterior evacuation footpath (Z = -2.6, X = 2.1..61.8) serving EXIT-01..04 & EXIT-10 -> TK-02 ([65.0, 0, -3.5])
+  { id: 'ext-evac-n-main', x: 31.95, z: -2.6, len: 59.7, wid: 0.85, rotY: 0 },
   // Door spurs from EXIT-01..04 & EXIT-10 into North footpath
   { id: 'ext-evac-ex1', x: 2.1, z: -1.4, len: 2.4, wid: 0.8, rotY: Math.PI / 2 },
   { id: 'ext-evac-ex2', x: 15.7, z: -1.4, len: 2.4, wid: 0.8, rotY: Math.PI / 2 },
   { id: 'ext-evac-ex10', x: 33.5, z: -1.4, len: 2.4, wid: 0.8, rotY: Math.PI / 2 },
   { id: 'ext-evac-ex3', x: 41.2, z: -1.4, len: 2.4, wid: 0.8, rotY: Math.PI / 2 },
   { id: 'ext-evac-ex4', x: 55.0, z: -1.4, len: 2.4, wid: 0.8, rotY: Math.PI / 2 },
-  // South-East exterior footpath serving EXIT-07 (routed north of Bay 4 fence at Z=45.6) & EXIT-06 -> TK-01 ([69.0, 0, 47.5])
-  { id: 'ext-evac-ex7-s', x: 54.9, z: 44.45, len: 1.0, wid: 0.85, rotY: -Math.PI / 2 },
-  { id: 'ext-evac-se-north', x: 59.45, z: 44.85, len: 9.1, wid: 0.85, rotY: 0 },
-  { id: 'ext-evac-se-spine', x: 66.5, z: 47.5, len: 5.0, wid: 0.85, rotY: 0 },
+  // South-East exterior footpath serving EXIT-07 & EXIT-06 -> TK-01 ([69.0, 0, 47.5])
+  { id: 'ext-evac-ex7-s', x: 54.9, z: 45.7, len: 3.6, wid: 0.85, rotY: -Math.PI / 2 },
+  { id: 'ext-evac-se-spine', x: 60.2, z: 47.5, len: 10.6, wid: 0.85, rotY: 0 },
   { id: 'ext-evac-ex6-e', x: 62.1, z: 32.5, len: 3.8, wid: 0.85, rotY: 0 },
   { id: 'ext-evac-ex6-s', x: 64.0, z: 40.0, len: 15.0, wid: 0.85, rotY: -Math.PI / 2 },
   // South Perimeter Exterior Evac Spine (Z = 51.8, X = -1.8..69.0) serving EXIT-05, EXIT-08, EXIT-09, EXIT-11 -> TK-01
@@ -2030,7 +2461,7 @@ function ArchitecturalFacadeSign() {
   }, [cutaway]);
 
   return (
-    <group position={[34, signY, 44.28]}>
+    <group position={[34, signY, 44.28]} userData={{ dynamic: true }}>
       <mesh>
         <boxGeometry args={[15.4, 1.18, 0.16]} />
         <meshStandardMaterial color="#0F172A" metalness={0.45} roughness={0.35} />
@@ -2123,128 +2554,136 @@ export function ExteriorSite() {
 
   return (
     <group name="exterior-site">
-      {/* Outer Campus Lawn Backdrop (Y=-0.05, zero z-fighting with paved asphalt) */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[26, -0.05, 25.5]}>
-        <planeGeometry args={[156, 126]} />
-        <meshStandardMaterial color="#7FAE73" roughness={0.95} />
-      </mesh>
+      <StaticMeshBatcher name="batched-exterior-site">
+        {/* Outer Campus Lawn Backdrop (Y=-0.05, zero z-fighting with paved asphalt) */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[26, -0.05, 24.25]}>
+          <planeGeometry args={[160, 132]} />
+          <meshStandardMaterial color="#7FAE73" roughness={0.95} />
+        </mesh>
 
-      {/* Crisp Paved Asphalt Campus Yard (X: -31..83, Z: -16..67) */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[26, -0.025, 25.5]} receiveShadow>
-        <planeGeometry args={[114, 83]} />
-        <meshStandardMaterial
-          map={asphaltPbr.map}
-          bumpMap={asphaltPbr.bumpMap}
-          bumpScale={0.042}
-          roughnessMap={asphaltPbr.roughnessMap}
-          roughness={0.86}
-          metalness={0.06}
-          envMapIntensity={0.85}
+        {/* Crisp Paved Asphalt Campus Yard (X: -31..83, Z: -18.5..67) */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[26, -0.025, 24.25]} receiveShadow>
+          <planeGeometry args={[114, 85.5]} />
+          <meshStandardMaterial
+            map={asphaltPbr.map}
+            bumpMap={asphaltPbr.bumpMap}
+            bumpScale={0.042}
+            roughnessMap={asphaltPbr.roughnessMap}
+            roughness={0.86}
+            metalness={0.06}
+            envMapIntensity={0.85}
+          />
+        </mesh>
+
+        {/* West 3-Lane Segregated Approach Road Extension (X: -39..-31, Z: 26..47) */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-35, -0.024, 36.5]} receiveShadow>
+          <planeGeometry args={[8.4, 21.0]} />
+          <meshStandardMaterial
+            map={asphaltPbr.map}
+            bumpMap={asphaltPbr.bumpMap}
+            bumpScale={0.042}
+            roughnessMap={asphaltPbr.roughnessMap}
+            roughness={0.86}
+            metalness={0.06}
+            envMapIntensity={0.85}
+          />
+        </mesh>
+
+        {/* Subtle South Parking Buffer Grass Strip inside South Fence (behind rear sidewalk Z=64.5) */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[26, -0.019, 66.0]}>
+          <planeGeometry args={[110, 1.8]} />
+          <meshStandardMaterial color="#6FA162" roughness={0.94} />
+        </mesh>
+
+        {/* Instanced Stylized Low-Poly Trees & Shrubs */}
+        <InstancedLandscaping />
+
+        {/* Instanced Dock Bay, Staging, Road & Parking Markings */}
+        <InstancedRoadMarkings />
+        <InstancedWheelStops />
+
+        {/* Dock Floor Labels */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-11.4, -0.012, 11.0]}>
+          <planeGeometry args={[2.8, 0.7]} />
+          <meshBasicMaterial map={dockRm1Tex} transparent depthWrite={false} />
+        </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-11.4, -0.012, 23.1]}>
+          <planeGeometry args={[2.8, 0.7]} />
+          <meshBasicMaterial map={dockRm2Tex} transparent depthWrite={false} />
+        </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[71.4, -0.012, 13.8]}>
+          <planeGeometry args={[2.8, 0.7]} />
+          <meshBasicMaterial map={dockFg1Tex} transparent depthWrite={false} />
+        </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[71.4, -0.012, 26.3]}>
+          <planeGeometry args={[2.8, 0.7]} />
+          <meshBasicMaterial map={dockFg2Tex} transparent depthWrite={false} />
+        </mesh>
+
+        {/* Instanced Yellow Safety Bollards */}
+        <InstancedBollards />
+
+        {/* 3 Detailed 3D Logistics Trucks (2 docked + 1 waiting RM truck in staging) + Instanced Hardware */}
+        {TRUCK_PLACEMENTS.map((tr, idx) => (
+          <LogisticsTruck
+            key={idx}
+            position={tr.position}
+            rotationY={tr.rotationY}
+            variant={tr.variant}
+            docked={tr.docked}
+          />
+        ))}
+        <InstancedTruckHardware />
+
+        {/* Instanced Perimeter Yard Light Poles with HDR Lamps */}
+        <InstancedYardLightPoles />
+
+        {/* Expanded Food Defense Perimeter Fence */}
+        <PerimeterFence />
+
+        {/* Dual-Lane Main Gate, Pos Satpam · Food Defense & Tire-Wash Pit */}
+        <MainGateComplex />
+
+        {/* 60-Ton Truck Weighbridge & Pos Timbang */}
+        <TruckWeighbridge />
+
+        {/* Segregated Staff Parking (Mobil & Motor Berkanopi) */}
+        <SegregatedStaffParking />
+
+        {/* Raised Handrailed Pedestrian Sidewalks & Zebra Crosswalks */}
+        <RaisedSidewalksAndCrosswalks />
+
+        {/* 3 Flagpoles in Front Ceremonial Plaza (Indonesia center & tallest) */}
+        <FlagpolePlanterIsland />
+
+        {/* Wastewater Treatment Plant (WWTP / IPAL) in Northwest Downwind Zone */}
+        <WwtpPlant />
+
+        {/* Cooling Tower, Maintenance Workshop, Rear Waste TPS, Musholah & Smoking Area */}
+        <CampusSupportFacilities />
+
+        {/* Crisp Site Signage & Directional Arrows */}
+        <CampusSignageAndArrows />
+
+        {/* Titik Kumpul Utama (TK-01) & Titik Kumpul Utara (TK-02) + Exterior Evacuation Footpaths */}
+        <AssemblyPointZone
+          position={[69.0, 0, 47.5]}
+          padSize={[7.0, 5.5]}
+          signOffset={[0, -2.95]}
+          signRotY={0}
         />
-      </mesh>
-
-      {/* West Dual-Lane Approach Road Extension (X: -39..-31, Z: 29..45.4) */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-35, -0.024, 37.2]} receiveShadow>
-        <planeGeometry args={[8.4, 16.4]} />
-        <meshStandardMaterial
-          map={asphaltPbr.map}
-          bumpMap={asphaltPbr.bumpMap}
-          bumpScale={0.042}
-          roughnessMap={asphaltPbr.roughnessMap}
-          roughness={0.86}
-          metalness={0.06}
-          envMapIntensity={0.85}
+        <AssemblyPointZone
+          position={[65.0, 0, -3.5]}
+          padSize={[6.5, 4.5]}
+          signOffset={[0, -2.45]}
+          signRotY={0}
         />
-      </mesh>
+        {EXTERIOR_EVAC_PATHS.map((seg) => (
+          <ExteriorEvacFootpath key={seg.id} seg={seg} />
+        ))}
+      </StaticMeshBatcher>
 
-      {/* Subtle South Parking Buffer Grass Strip inside South Fence */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[26, -0.019, 65.4]}>
-        <planeGeometry args={[110, 2.8]} />
-        <meshStandardMaterial color="#6FA162" roughness={0.94} />
-      </mesh>
-
-      {/* Instanced Stylized Low-Poly Trees & Shrubs */}
-      <InstancedLandscaping />
-
-      {/* Instanced Dock Bay, Staging, Road & Parking Markings */}
-      <InstancedRoadMarkings />
-      <InstancedWheelStops />
-
-      {/* Dock Floor Labels */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-11.4, -0.012, 11.0]}>
-        <planeGeometry args={[2.8, 0.7]} />
-        <meshBasicMaterial map={dockRm1Tex} transparent depthWrite={false} />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-11.4, -0.012, 23.1]}>
-        <planeGeometry args={[2.8, 0.7]} />
-        <meshBasicMaterial map={dockRm2Tex} transparent depthWrite={false} />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[71.4, -0.012, 13.8]}>
-        <planeGeometry args={[2.8, 0.7]} />
-        <meshBasicMaterial map={dockFg1Tex} transparent depthWrite={false} />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[71.4, -0.012, 26.3]}>
-        <planeGeometry args={[2.8, 0.7]} />
-        <meshBasicMaterial map={dockFg2Tex} transparent depthWrite={false} />
-      </mesh>
-
-      {/* Instanced Yellow Safety Bollards */}
-      <InstancedBollards />
-
-      {/* 3 Detailed 3D Logistics Trucks (2 docked + 1 waiting RM truck in staging) + Instanced Hardware */}
-      {TRUCK_PLACEMENTS.map((tr, idx) => (
-        <LogisticsTruck
-          key={idx}
-          position={tr.position}
-          rotationY={tr.rotationY}
-          variant={tr.variant}
-          docked={tr.docked}
-        />
-      ))}
-      <InstancedTruckHardware />
-
-      {/* Instanced Perimeter Yard Light Poles with HDR Lamps */}
-      <InstancedYardLightPoles />
-
-      {/* Expanded Food Defense Perimeter Fence */}
-      <PerimeterFence />
-
-      {/* Dual-Lane Main Gate, Pos Satpam · Food Defense & Tire-Wash Pit */}
-      <MainGateComplex />
-
-      {/* 60-Ton Truck Weighbridge & Pos Timbang */}
-      <TruckWeighbridge />
-
-      {/* Segregated Staff Parking (Mobil & Motor Berkanopi) */}
-      <SegregatedStaffParking />
-
-      {/* Raised Handrailed Pedestrian Sidewalks & Zebra Crosswalks */}
-      <RaisedSidewalksAndCrosswalks />
-
-      {/* 3 Flagpoles in Landscaped Planter Island */}
-      <FlagpolePlanterIsland />
-
-      {/* Crisp Site Signage & Directional Arrows */}
-      <CampusSignageAndArrows />
-
-      {/* Titik Kumpul Utama (TK-01) & Titik Kumpul Utara (TK-02) + Exterior Evacuation Footpaths */}
-      <AssemblyPointZone
-        position={[69.0, 0, 47.5]}
-        padSize={[7.0, 5.5]}
-        signOffset={[0, -2.95]}
-        signRotY={0}
-      />
-      <AssemblyPointZone
-        position={[30.0, 0, -7.8]}
-        padSize={[7.0, 4.5]}
-        signOffset={[0, -2.45]}
-        signRotY={0}
-      />
-      {EXTERIOR_EVAC_PATHS.map((seg) => (
-        <ExteriorEvacFootpath key={seg.id} seg={seg} />
-      ))}
-
-      {/* Bold Architectural Facade Sign */}
+      {/* Bold Architectural Facade Sign (dynamic Y when cutaway toggles) */}
       <ArchitecturalFacadeSign />
     </group>
   );

@@ -22,7 +22,7 @@ export const HACCP_POINTS: HaccpPoint[] = [
     nominalValue: 95.4,
     limitMin: 92,
     warningMarginPct: 10,
-    badgePosition: [36.0, 5.0, 8.8],
+    badgePosition: [36.0, 3.15, 8.8],
     disclaimer: HACCP_DISCLAIMER,
   },
   {
@@ -45,7 +45,7 @@ export const HACCP_POINTS: HaccpPoint[] = [
     nominalValue: 88.6,
     limitMin: 85,
     warningMarginPct: 10,
-    badgePosition: [36.0, 5.0, 23.0],
+    badgePosition: [36.0, 3.15, 23.0],
     disclaimer: HACCP_DISCLAIMER,
   },
   {
@@ -91,7 +91,7 @@ export const HACCP_POINTS: HaccpPoint[] = [
     nominalValue: 4.2,
     limitMax: 5.0,
     warningMarginPct: 10,
-    badgePosition: [27.2, 3.3, 32.8],
+    badgePosition: [27.2, 3.15, 32.8],
     disclaimer: HACCP_DISCLAIMER,
   },
   {
@@ -138,7 +138,7 @@ export const HACCP_POINTS: HaccpPoint[] = [
     limitMin: 35,
     limitMax: 38,
     warningMarginPct: 10,
-    badgePosition: [28.7, 4.1, 8.8],
+    badgePosition: [28.7, 3.2, 8.8],
     disclaimer: HACCP_DISCLAIMER,
   },
   {
@@ -160,7 +160,7 @@ export const HACCP_POINTS: HaccpPoint[] = [
     nominalValue: -19.5,
     limitMax: -18,
     warningMarginPct: 10,
-    badgePosition: [48.4, 4.4, 20.2],
+    badgePosition: [48.4, 3.2, 20.2],
     disclaimer: HACCP_DISCLAIMER,
   },
   {

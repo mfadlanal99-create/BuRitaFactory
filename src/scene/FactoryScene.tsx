@@ -1,4 +1,4 @@
-import { Component, Suspense, type ReactNode, useEffect, useRef, useState } from 'react';
+import { Component, Suspense, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { type LightingMode, usePerfStore } from '../perfStore';
@@ -215,11 +215,11 @@ function FactoryLights({
         intensity={preset.fillIntensity}
         color={preset.fillColor}
       />
-      {/* Night-shift clean interior production-floor illumination (Grey & White halls) */}
+      {/* Night-shift clean interior production-floor illumination (below 3.5m cleanroom ceiling) */}
       {lightingMode === 'night' && (
         <>
           <pointLight
-            position={[18, 8.5, 18]}
+            position={[18, 3.1, 18]}
             color="#FFF7ED"
             intensity={24}
             distance={55}
@@ -227,7 +227,7 @@ function FactoryLights({
             castShadow={false}
           />
           <pointLight
-            position={[46, 8.5, 18]}
+            position={[46, 3.1, 18]}
             color="#F8FAFC"
             intensity={24}
             distance={55}
@@ -240,11 +240,43 @@ function FactoryLights({
   );
 }
 
+function DeferredSceneContent({ onReady }: { onReady: () => void }) {
+  const [stage, setStage] = useState(0);
+
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      setStage(1);
+      onReady();
+    });
+    return () => cancelAnimationFrame(id);
+  }, [onReady]);
+
+  return (
+    <>
+      <Building />
+      <Zones />
+      <MachinesLayer />
+      <InstancedProducts />
+      <HaccpBadges />
+      <Workers />
+      {stage >= 1 && (
+        <>
+          <FacilitiesLayer />
+          <FiveSLayer />
+          <FlowsLayer />
+        </>
+      )}
+    </>
+  );
+}
+
 export function FactoryScene() {
   const [contextLost, setContextLost] = useState(false);
+  const [sceneReady, setSceneReady] = useState(false);
   const glRef = useRef<THREE.WebGLRenderer | null>(null);
   const lightingMode = usePerfStore((s) => s.lightingMode);
   const preset = LIGHTING_PRESETS[lightingMode];
+  const handleSceneReady = useCallback(() => setSceneReady(true), []);
 
   if (contextLost) {
     return (
@@ -297,19 +329,30 @@ export function FactoryScene() {
           <FactoryLights lightingMode={lightingMode} glRef={glRef} />
 
           <Suspense fallback={null}>
-            <Building />
-            <Zones />
-            <FacilitiesLayer />
-            <FiveSLayer />
-            <FlowsLayer />
-            <MachinesLayer />
-            <InstancedProducts />
-            <HaccpBadges />
-            <Workers />
+            <DeferredSceneContent onReady={handleSceneReady} />
           </Suspense>
 
           <CameraRig />
         </Canvas>
+        {!sceneReady && (
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: 'rgba(220, 231, 243, 0.85)',
+              color: '#1E293B',
+              fontSize: '14px',
+              fontWeight: 600,
+              pointerEvents: 'none',
+              zIndex: 5,
+            }}
+          >
+            Memuat Pabrik 3D...
+          </div>
+        )}
       </div>
     </SceneErrorBoundary>
   );

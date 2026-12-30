@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { FACTORY_DIMENSIONS, MEP_COLORS } from '../../config/constants';
 import { FACILITY_CONFIG } from '../../config/facilities';
 import { useBakeryStore } from '../../store';
+import { StaticMeshBatcher } from '../StaticMeshBatcher';
 import type {
   ElectricalPanelDef,
   HvacDiffuserDef,
@@ -167,6 +168,8 @@ function CableTraysAndConduits({ cutaway }: { cutaway: boolean }) {
             const t = k / (count + 1);
             const hx = a[0] + dx * t;
             const hz = a[2] + dz * t;
+            // Outdoor spans (north of building wall Z=0) are carried by the utility pipe bridge, not roof hangers
+            if (hz < 0.3) continue;
             // Crossbar underneath tray
             gList.push(
               new THREE.Matrix4().compose(
@@ -678,7 +681,7 @@ function AhuUnit({
 
       {/* Crisp unit nameplate */}
       {showLabels && (
-        <mesh position={[0, shellH + 0.48, 0]}>
+        <mesh position={[0, shellH + 0.48, 0]} userData={{ dynamic: true }}>
           <planeGeometry args={[2.35, 0.58]} />
           <meshBasicMaterial map={labelTex} transparent side={THREE.DoubleSide} />
         </mesh>
@@ -916,7 +919,19 @@ function HvacTerminalUnit({ def, cutaway }: { def: HvacDiffuserDef; cutaway: boo
     const op = cutaway ? 0.74 : 1;
     return (
       <group name={`hepa-${def.id}`} position={def.position}>
-        {/* Plenum box connecting cleanly into Y=5.35 supply duct above */}
+        {/* Vertical plenum riser duct connecting flush 3.5m HEPA diffuser up to Y=5.35m supply main */}
+        <mesh position={[0, 1.055, 0]}>
+          <boxGeometry args={[sx * 0.45, 1.59, sz * 0.55]} />
+          <meshStandardMaterial
+            color="#E2E8F0"
+            metalness={0.42}
+            roughness={0.34}
+            transparent={cutaway}
+            opacity={op}
+            depthWrite={!cutaway}
+          />
+        </mesh>
+        {/* Plenum box resting above 3.5m ceiling */}
         <mesh position={[0, 0.14, 0]}>
           <boxGeometry args={[sx, 0.24, sz]} />
           <meshStandardMaterial
@@ -960,7 +975,19 @@ function HvacTerminalUnit({ def, cutaway }: { def: HvacDiffuserDef; cutaway: boo
     const op = cutaway ? 0.7 : 1;
     return (
       <group name={`diffuser-${def.id}`} position={def.position}>
-        {/* Riser neck into duct above */}
+        {/* Vertical plenum riser duct connecting flush 3.5m supply diffuser up to Y=5.35m supply main */}
+        <mesh position={[0, 1.07, 0]}>
+          <boxGeometry args={[sx * 0.5, 1.56, sz * 0.5]} />
+          <meshStandardMaterial
+            color="#CBD5E1"
+            metalness={0.48}
+            roughness={0.36}
+            transparent={cutaway}
+            opacity={op}
+            depthWrite={!cutaway}
+          />
+        </mesh>
+        {/* Riser neck resting above 3.5m ceiling */}
         <mesh position={[0, 0.16, 0]}>
           <boxGeometry args={[sx * 0.72, 0.26, sz * 0.72]} />
           <meshStandardMaterial
@@ -1119,24 +1146,28 @@ export function HvacAndElectrical() {
       {showElectricalTray && <CableTraysAndConduits cutaway={cutaway} />}
 
       {/* B. Wall-Mounted SDP, LVMDP & Machine LCP Panels */}
-      <group name="electrical-panels">
-        {FACILITY_CONFIG.electricalPanels.map((panel) => (
-          <ElectricalPanelUnit key={panel.id} panel={panel} />
-        ))}
-      </group>
+      <StaticMeshBatcher name="batched-electrical-panels">
+        <group name="electrical-panels">
+          {FACILITY_CONFIG.electricalPanels.map((panel) => (
+            <ElectricalPanelUnit key={panel.id} panel={panel} />
+          ))}
+        </group>
+      </StaticMeshBatcher>
 
       {/* C, D, E. AHU Units, HVAC Ducting, Terminal Diffusers & Exhaust Hoods */}
       {showHvacDucts && (
         <group name="hvac-system">
-          {ahuUnits.map((unit) => (
-            <AhuUnit key={unit.id} unit={unit} cutaway={cutaway} showLabels={showLabels} />
-          ))}
           <HvacDuctNetwork cutaway={cutaway} />
-          <group name="hvac-diffusers-and-hoods">
-            {FACILITY_CONFIG.hvacDiffusers.map((def) => (
-              <HvacTerminalUnit key={def.id} def={def} cutaway={cutaway} />
+          <StaticMeshBatcher name="batched-hvac-units" rebuildKey={cutaway}>
+            {ahuUnits.map((unit) => (
+              <AhuUnit key={unit.id} unit={unit} cutaway={cutaway} showLabels={showLabels} />
             ))}
-          </group>
+            <group name="hvac-diffusers-and-hoods">
+              {FACILITY_CONFIG.hvacDiffusers.map((def) => (
+                <HvacTerminalUnit key={def.id} def={def} cutaway={cutaway} />
+              ))}
+            </group>
+          </StaticMeshBatcher>
         </group>
       )}
 

@@ -8,4 +8,24 @@ export default defineConfig(({ command }) => ({
   optimizeDeps: {
     include: ['react-is'],
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        manualChunks(id) {
+          const normId = id.replace(/\\/g, '/')
+          if (!normId.includes('/node_modules/')) return undefined
+          if (normId.includes('/node_modules/three/')) return 'three-vendor'
+          if (normId.includes('/node_modules/@react-three/')) return 'r3f-vendor'
+          if (
+            normId.includes('/node_modules/react/') ||
+            normId.includes('/node_modules/react-dom/') ||
+            normId.includes('/node_modules/scheduler/')
+          ) {
+            return 'react-vendor'
+          }
+          return undefined
+        },
+      },
+    },
+  },
 }))

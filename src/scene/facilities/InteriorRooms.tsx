@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useBakeryStore } from '../../store';
+import { StaticMeshBatcher } from '../StaticMeshBatcher';
 import { getBrushedMetalPbr } from '../pbrTextures';
 import {
   getAirCurtainStreakTexture,
@@ -788,14 +789,14 @@ function AirCurtainStreaks() {
   });
 
   const docks: { pos: [number, number, number]; width: number; height: number; rotY: number }[] = [
-    { pos: [0.35, 1.85, 11.0], width: 5.2, height: 3.4, rotY: Math.PI / 2 },
-    { pos: [0.35, 1.65, 23.1], width: 3.7, height: 3.0, rotY: Math.PI / 2 },
-    { pos: [59.65, 1.85, 13.75], width: 4.9, height: 3.4, rotY: -Math.PI / 2 },
-    { pos: [59.65, 1.75, 26.4], width: 4.3, height: 3.2, rotY: -Math.PI / 2 },
+    { pos: [0.35, 1.66, 11.0], width: 5.2, height: 3.2, rotY: Math.PI / 2 },
+    { pos: [0.35, 1.62, 23.1], width: 3.7, height: 3.0, rotY: Math.PI / 2 },
+    { pos: [59.65, 1.66, 13.75], width: 4.9, height: 3.2, rotY: -Math.PI / 2 },
+    { pos: [59.65, 1.66, 26.4], width: 4.3, height: 3.1, rotY: -Math.PI / 2 },
   ];
 
   return (
-    <group name="air-curtain-streaks">
+    <group name="air-curtain-streaks" userData={{ dynamic: true }}>
       {docks.map((d, i) => (
         <mesh key={i} position={d.pos} rotation={[0, d.rotY, 0]}>
           <planeGeometry args={[d.width, d.height]} />
@@ -816,11 +817,13 @@ function AirCurtainStreaks() {
 export function InteriorRooms() {
   return (
     <group name="interior-rooms">
-      <QcLabRoom />
-      <SupervisorOfficeRoom />
-      <LockerRoom />
-      <ToiletRoom />
-      <CanteenRoom />
+      <StaticMeshBatcher name="batched-interior-rooms">
+        <QcLabRoom />
+        <SupervisorOfficeRoom />
+        <LockerRoom />
+        <ToiletRoom />
+        <CanteenRoom />
+      </StaticMeshBatcher>
       <AirCurtainStreaks />
     </group>
   );

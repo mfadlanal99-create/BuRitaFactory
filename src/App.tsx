@@ -1,24 +1,66 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { FactoryScene } from './scene/FactoryScene';
 import { useBakeryStore } from './store';
-import { AboutModal } from './ui/AboutModal';
-import { AnalyticsModal } from './ui/AnalyticsModal';
-import { Audit5SModal } from './ui/Audit5SModal';
-import { DeviationsModal } from './ui/DeviationsModal';
-import { GmpCheckModal } from './ui/GmpCheckModal';
-import { HaccpCard } from './ui/HaccpCard';
 import { HoverTooltip } from './ui/HoverTooltip';
-import { InfoPanel } from './ui/InfoPanel';
 import { KpiBar } from './ui/KpiBar';
 import { LayerPanel } from './ui/LayerPanel';
 import { Legend } from './ui/Legend';
 import { Minimap } from './ui/Minimap';
 import { PerfBadge } from './ui/PerfBadge';
 import { SimControls } from './ui/SimControls';
-import { TourPanel } from './ui/TourPanel';
-import { TracePanel } from './ui/TracePanel';
 import { ViolationGame } from './ui/ViolationGame';
-import { YamazumiModal } from './ui/YamazumiModal';
+
+const AboutModal = lazy(() =>
+  import('./ui/AboutModal').then((m) => ({ default: m.AboutModal }))
+);
+const AnalyticsModal = lazy(() =>
+  import('./ui/AnalyticsModal').then((m) => ({ default: m.AnalyticsModal }))
+);
+const Audit5SModal = lazy(() =>
+  import('./ui/Audit5SModal').then((m) => ({ default: m.Audit5SModal }))
+);
+const DeviationsModal = lazy(() =>
+  import('./ui/DeviationsModal').then((m) => ({ default: m.DeviationsModal }))
+);
+const GmpCheckModal = lazy(() =>
+  import('./ui/GmpCheckModal').then((m) => ({ default: m.GmpCheckModal }))
+);
+const HaccpCard = lazy(() =>
+  import('./ui/HaccpCard').then((m) => ({ default: m.HaccpCard }))
+);
+const InfoPanel = lazy(() =>
+  import('./ui/InfoPanel').then((m) => ({ default: m.InfoPanel }))
+);
+const TourPanel = lazy(() =>
+  import('./ui/TourPanel').then((m) => ({ default: m.TourPanel }))
+);
+const TracePanel = lazy(() =>
+  import('./ui/TracePanel').then((m) => ({ default: m.TracePanel }))
+);
+const YamazumiModal = lazy(() =>
+  import('./ui/YamazumiModal').then((m) => ({ default: m.YamazumiModal }))
+);
+
+function LazyModals() {
+  const activeModal = useBakeryStore((s) => s.activeModal);
+  const selectedHaccpId = useBakeryStore((s) => s.selectedHaccpId);
+  const selectedStationId = useBakeryStore((s) => s.selectedStationId);
+
+  return (
+    <Suspense fallback={null}>
+      {selectedStationId && <InfoPanel />}
+      {selectedHaccpId && <HaccpCard />}
+      {activeModal === 'tour' && <TourPanel />}
+      {activeModal === 'analytics' && <AnalyticsModal />}
+      {activeModal === 'yamazumi' && <YamazumiModal />}
+      {activeModal === 'deviations' && <DeviationsModal />}
+      {activeModal === 'audit5s' && <Audit5SModal />}
+      {activeModal === 'trace' && <TracePanel />}
+      {activeModal === 'gmpCheck' && <GmpCheckModal />}
+      {activeModal === 'about' && <AboutModal />}
+    </Suspense>
+  );
+}
 
 export function App() {
   const toggleRunning = useBakeryStore((s) => s.toggleRunning);
@@ -54,24 +96,15 @@ export function App() {
       <div className="hud-layer">
         <KpiBar />
         <LayerPanel />
-        <InfoPanel />
-        <HaccpCard />
         <ViolationGame />
-        <TourPanel />
         <Legend />
         <PerfBadge />
         <SimControls />
         <Minimap />
         <HoverTooltip />
 
-        {/* Modals */}
-        <AnalyticsModal />
-        <YamazumiModal />
-        <DeviationsModal />
-        <Audit5SModal />
-        <TracePanel />
-        <GmpCheckModal />
-        <AboutModal />
+        {/* Lazy-loaded drawers & modals */}
+        <LazyModals />
       </div>
     </div>
   );

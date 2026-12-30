@@ -4,6 +4,7 @@ import { FACTORY_DIMENSIONS, MATERIAL_PALETTE } from '../config/constants';
 import { WALLS } from '../config/layout';
 import { usePerfStore } from '../perfStore';
 import { useBakeryStore } from '../store';
+import { StaticMeshBatcher } from './StaticMeshBatcher';
 import type { WallOpeningDef, WallSegmentDef } from '../types';
 import {
   getEpoxyFloorPbr,
@@ -741,20 +742,24 @@ function InstancedWallColumns({ cutaway }: { cutaway: boolean }) {
 
 /** Roof deck, instanced structural roof purlins/trusses & HDR shatterproof LED ceiling light strips */
 function RoofAndLights() {
-  const { lengthX, hallDepthZ, personnelDepthZ, hallHeight, personnelHeight } = FACTORY_DIMENSIONS;
+  const { lengthX, hallDepthZ, personnelDepthZ, ceilingHeight, hallHeight, personnelHeight } =
+    FACTORY_DIMENSIONS;
   const housingRef = useRef<THREE.InstancedMesh>(null);
   const diffuserRef = useRef<THREE.InstancedMesh>(null);
   const purlinRef = useRef<THREE.InstancedMesh>(null);
+
+  const ceilingTilePbr = useMemo(() => getEpoxyFloorPbr('#F4F7FA', 20, 12), []);
+  const personnelCeilingPbr = useMemo(() => getEpoxyFloorPbr('#F1F5F9', 20, 3), []);
 
   const lightPositions = useMemo<[number, number, number][]>(() => {
     const pts: [number, number, number][] = [];
     for (let x = 6; x <= 56; x += 10) {
       for (let z = 6; z <= 32; z += 8.5) {
-        pts.push([x, hallHeight - 0.16, z]);
+        pts.push([x, ceilingHeight - 0.045, z]);
       }
     }
     return pts;
-  }, [hallHeight]);
+  }, [ceilingHeight]);
 
   const purlins = useMemo(() => {
     const list: { x: number; y: number; z: number; sx: number; sy: number; sz: number }[] = [];
@@ -803,6 +808,37 @@ function RoofAndLights() {
 
   return (
     <group>
+      {/* Suspended Cleanroom Ceiling at Y = 3.50 m (underside strictly 3.50 m, conceals all MEP in plenum 3.5..6.0 m) */}
+      <mesh
+        position={[lengthX / 2, ceilingHeight + 0.04, hallDepthZ / 2]}
+        receiveShadow
+      >
+        <boxGeometry args={[lengthX, 0.08, hallDepthZ]} />
+        <meshStandardMaterial
+          map={ceilingTilePbr.map}
+          bumpMap={ceilingTilePbr.bumpMap}
+          bumpScale={0.012}
+          roughnessMap={ceilingTilePbr.roughnessMap}
+          roughness={0.58}
+          metalness={0.06}
+        />
+      </mesh>
+      {/* Suspended Cleanroom Ceiling for Personnel Strip (Z: 36..44, underside at Y = 3.50 m) */}
+      <mesh
+        position={[lengthX / 2, ceilingHeight + 0.04, hallDepthZ + personnelDepthZ / 2]}
+        receiveShadow
+      >
+        <boxGeometry args={[lengthX, 0.08, personnelDepthZ]} />
+        <meshStandardMaterial
+          map={personnelCeilingPbr.map}
+          bumpMap={personnelCeilingPbr.bumpMap}
+          bumpScale={0.012}
+          roughnessMap={personnelCeilingPbr.roughnessMap}
+          roughness={0.62}
+          metalness={0.05}
+        />
+      </mesh>
+
       {/* Main production hall roof */}
       <mesh position={[lengthX / 2, hallHeight + 0.14, hallDepthZ / 2]} castShadow receiveShadow>
         <boxGeometry args={[lengthX + 0.6, 0.28, hallDepthZ + 0.6]} />
@@ -937,14 +973,19 @@ export function Building() {
       </mesh>
 
       {/* All Walls from config */}
-      {WALLS.map((wall) => (
-        <WallSegmentMesh
-          key={wall.id}
-          wall={wall}
-          cutaway={cutaway}
-          airlockWhiteOpen={airlockWhiteOpen}
-        />
-      ))}
+      <StaticMeshBatcher
+        name="batched-building-walls"
+        rebuildKey={`${cutaway}-${airlockWhiteOpen}`}
+      >
+        {WALLS.map((wall) => (
+          <WallSegmentMesh
+            key={wall.id}
+            wall={wall}
+            cutaway={cutaway}
+            airlockWhiteOpen={airlockWhiteOpen}
+          />
+        ))}
+      </StaticMeshBatcher>
 
       {/* Instanced coving plinths, coping caps, wall pilasters & door hardware */}
       <WallTrimsInstanced cutaway={cutaway} />

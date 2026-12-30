@@ -86,12 +86,15 @@ function StaticInstancedBatch({
  */
 export const ConveyorSegments = memo(function ConveyorSegments() {
   useFrame((_, delta) => {
-    const { running, speed } = useBakeryStore.getState();
-    const rate = running ? Math.min(speed, 20) : 0;
-    if (rate <= 0) return;
+    const { running, speed, simSnapshot } = useBakeryStore.getState();
+    if (!running) return;
+    const r10Hold = simSnapshot?.stations['R10']?.state === 'ccp_hold';
+    const b7Hold = simSnapshot?.stations['B7']?.state === 'ccp_hold';
+    if (r10Hold && b7Hold) return;
+    const beltMps = simSnapshot?.logistics?.rotiBeltSpeedMps ?? 0.2;
+    const rate = Math.min(speed, 16);
     const dt = Math.min(delta, 0.05);
-    const step = dt * rate * 0.24;
-    scrollConveyorTextures(step);
+    scrollConveyorTextures(dt * beltMps * rate);
   });
 
   const buckets = useMemo<ConveyorBuckets>(() => {

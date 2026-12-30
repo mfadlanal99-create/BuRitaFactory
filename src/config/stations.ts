@@ -390,7 +390,7 @@ export const STATIONS: Station[] = [
     capacityPcs: 60,
     wipLimitOut: 1,
     position: [46.3, 0, 8.8],
-    size: [4.0, 4.0, 4.0],
+    size: [4.0, 4.0, 3.3],
     machineType: 'spiral_cooler',
     operators: 0,
     mtbfMin: 500,

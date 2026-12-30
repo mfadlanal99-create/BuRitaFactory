@@ -14,6 +14,21 @@ export interface PbrSurfaceMaps {
 const pbrTexCache = new Map<string, THREE.CanvasTexture>();
 const pbrSetCache = new Map<string, PbrTextureSet>();
 const pbrSurfaceCache = new Map<string, PbrSurfaceMaps>();
+const baseCanvasCache = new Map<string, HTMLCanvasElement>();
+
+function getOrCreateCanvas(
+  key: string,
+  width: number,
+  height: number,
+  draw: (ctx: CanvasRenderingContext2D) => void
+): HTMLCanvasElement {
+  const cached = baseCanvasCache.get(key);
+  if (cached) return cached;
+  const [canvas, ctx] = makeCanvas(width, height);
+  draw(ctx);
+  baseCanvasCache.set(key, canvas);
+  return canvas;
+}
 
 function makeCanvas(width: number, height: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const canvas = document.createElement('canvas');
@@ -41,7 +56,7 @@ function finalizePbrTexture(
   if (cached) return cached;
 
   const tex = new THREE.CanvasTexture(canvas);
-  tex.anisotropy = 8;
+  tex.anisotropy = 4;
   tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
@@ -65,87 +80,88 @@ export function getEpoxyFloorPbr(
   if (cached) return cached;
 
   const size = 256;
+  const baseKey = `epoxy:${baseColor}`;
 
-  // Color map
-  const [cCanvas, cCtx] = makeCanvas(size, size);
-  cCtx.fillStyle = baseColor;
-  cCtx.fillRect(0, 0, size, size);
+  const cCanvas = getOrCreateCanvas(`${baseKey}:map`, size, size, (cCtx) => {
+    cCtx.fillStyle = baseColor;
+    cCtx.fillRect(0, 0, size, size);
 
-  const randC = makeRng(1337);
-  for (let i = 0; i < 980; i++) {
-    const x = randC() * size;
-    const y = randC() * size;
-    const r = randC() * 1.6 + 0.5;
-    cCtx.fillStyle = randC() > 0.46 ? 'rgba(255,255,255,0.3)' : 'rgba(71,85,105,0.14)';
-    cCtx.fillRect(x, y, r, r);
-  }
-  // Sharper expansion joint tile lines
-  cCtx.strokeStyle = 'rgba(71,85,105,0.34)';
-  cCtx.lineWidth = 2.5;
-  cCtx.strokeRect(1, 1, size - 2, size - 2);
-  cCtx.beginPath();
-  cCtx.moveTo(size / 2, 0);
-  cCtx.lineTo(size / 2, size);
-  cCtx.moveTo(0, size / 2);
-  cCtx.lineTo(size, size / 2);
-  cCtx.stroke();
+    const randC = makeRng(1337);
+    for (let i = 0; i < 980; i++) {
+      const x = randC() * size;
+      const y = randC() * size;
+      const r = randC() * 1.6 + 0.5;
+      cCtx.fillStyle = randC() > 0.46 ? 'rgba(255,255,255,0.3)' : 'rgba(71,85,105,0.14)';
+      cCtx.fillRect(x, y, r, r);
+    }
+    // Sharper expansion joint tile lines
+    cCtx.strokeStyle = 'rgba(71,85,105,0.34)';
+    cCtx.lineWidth = 2.5;
+    cCtx.strokeRect(1, 1, size - 2, size - 2);
+    cCtx.beginPath();
+    cCtx.moveTo(size / 2, 0);
+    cCtx.lineTo(size / 2, size);
+    cCtx.moveTo(0, size / 2);
+    cCtx.lineTo(size, size / 2);
+    cCtx.stroke();
+  });
 
-  // Bump map: flat epoxy surface (mid-high grey) with crisp recessed expansion joints & micro-trowel grain
-  const [bCanvas, bCtx] = makeCanvas(size, size);
-  bCtx.fillStyle = '#D4D4D4';
-  bCtx.fillRect(0, 0, size, size);
+  const bCanvas = getOrCreateCanvas('epoxy:bump', size, size, (bCtx) => {
+    bCtx.fillStyle = '#D4D4D4';
+    bCtx.fillRect(0, 0, size, size);
 
-  const randB = makeRng(2468);
-  for (let i = 0; i < 1100; i++) {
-    const x = randB() * size;
-    const y = randB() * size;
-    const v = Math.round(176 + randB() * 44);
-    bCtx.fillStyle = `rgb(${v},${v},${v})`;
-    bCtx.fillRect(x, y, 2.2, 2.2);
-  }
-  bCtx.strokeStyle = '#262626';
-  bCtx.lineWidth = 3.5;
-  bCtx.strokeRect(1, 1, size - 2, size - 2);
-  bCtx.beginPath();
-  bCtx.moveTo(size / 2, 0);
-  bCtx.lineTo(size / 2, size);
-  bCtx.moveTo(0, size / 2);
-  bCtx.lineTo(size, size / 2);
-  bCtx.stroke();
+    const randB = makeRng(2468);
+    for (let i = 0; i < 1100; i++) {
+      const x = randB() * size;
+      const y = randB() * size;
+      const v = Math.round(176 + randB() * 44);
+      bCtx.fillStyle = `rgb(${v},${v},${v})`;
+      bCtx.fillRect(x, y, 2.2, 2.2);
+    }
+    bCtx.strokeStyle = '#262626';
+    bCtx.lineWidth = 3.5;
+    bCtx.strokeRect(1, 1, size - 2, size - 2);
+    bCtx.beginPath();
+    bCtx.moveTo(size / 2, 0);
+    bCtx.lineTo(size / 2, size);
+    bCtx.moveTo(0, size / 2);
+    bCtx.lineTo(size, size / 2);
+    bCtx.stroke();
+  });
 
-  // Roughness map: visible satin trowel micro-sheen variation + crisp matte expansion joints
-  const [rCanvas, rCtx] = makeCanvas(size, size);
-  rCtx.fillStyle = '#8C8C8C';
-  rCtx.fillRect(0, 0, size, size);
+  const rCanvas = getOrCreateCanvas('epoxy:rough', size, size, (rCtx) => {
+    rCtx.fillStyle = '#8C8C8C';
+    rCtx.fillRect(0, 0, size, size);
 
-  const randR = makeRng(4242);
-  for (let i = 0; i < 64; i++) {
-    const x = randR() * size;
-    const y = randR() * size;
-    const rad = 18 + randR() * 42;
-    const v = Math.round(86 + randR() * 108);
-    const grad = rCtx.createRadialGradient(x, y, 2, x, y, rad);
-    grad.addColorStop(0, `rgba(${v},${v},${v},0.48)`);
-    grad.addColorStop(1, `rgba(${v},${v},${v},0)`);
-    rCtx.fillStyle = grad;
-    rCtx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
-  }
-  for (let i = 0; i < 820; i++) {
-    const x = randR() * size;
-    const y = randR() * size;
-    const v = Math.round(108 + randR() * 88);
-    rCtx.fillStyle = `rgba(${v},${v},${v},0.34)`;
-    rCtx.fillRect(x, y, 2, 2);
-  }
-  rCtx.strokeStyle = '#F2F2F2';
-  rCtx.lineWidth = 3.5;
-  rCtx.strokeRect(1, 1, size - 2, size - 2);
-  rCtx.beginPath();
-  rCtx.moveTo(size / 2, 0);
-  rCtx.lineTo(size / 2, size);
-  rCtx.moveTo(0, size / 2);
-  rCtx.lineTo(size, size / 2);
-  rCtx.stroke();
+    const randR = makeRng(4242);
+    for (let i = 0; i < 64; i++) {
+      const x = randR() * size;
+      const y = randR() * size;
+      const rad = 18 + randR() * 42;
+      const v = Math.round(86 + randR() * 108);
+      const grad = rCtx.createRadialGradient(x, y, 2, x, y, rad);
+      grad.addColorStop(0, `rgba(${v},${v},${v},0.48)`);
+      grad.addColorStop(1, `rgba(${v},${v},${v},0)`);
+      rCtx.fillStyle = grad;
+      rCtx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+    for (let i = 0; i < 820; i++) {
+      const x = randR() * size;
+      const y = randR() * size;
+      const v = Math.round(108 + randR() * 88);
+      rCtx.fillStyle = `rgba(${v},${v},${v},0.34)`;
+      rCtx.fillRect(x, y, 2, 2);
+    }
+    rCtx.strokeStyle = '#F2F2F2';
+    rCtx.lineWidth = 3.5;
+    rCtx.strokeRect(1, 1, size - 2, size - 2);
+    rCtx.beginPath();
+    rCtx.moveTo(size / 2, 0);
+    rCtx.lineTo(size / 2, size);
+    rCtx.moveTo(0, size / 2);
+    rCtx.lineTo(size, size / 2);
+    rCtx.stroke();
+  });
 
   const set: PbrTextureSet = {
     map: finalizePbrTexture(`${key}:map`, cCanvas, [repeatX, repeatZ], true),
@@ -167,63 +183,63 @@ export function getSandwichPanelPbr(baseColor = '#F8FAFC', repeatX = 8): PbrText
 
   const size = 256;
 
-  // Color map
-  const [cCanvas, cCtx] = makeCanvas(size, size);
-  cCtx.fillStyle = baseColor;
-  cCtx.fillRect(0, 0, size, size);
+  const cCanvas = getOrCreateCanvas(`panel:${baseColor}:map`, size, size, (cCtx) => {
+    cCtx.fillStyle = baseColor;
+    cCtx.fillRect(0, 0, size, size);
 
-  // Subtle vertical micro-flute shading
-  for (let x = 0; x < size; x += 16) {
-    cCtx.fillStyle = 'rgba(100,116,139,0.11)';
-    cCtx.fillRect(x, 0, 2.5, size);
-  }
-  // Main insulated panel vertical joints
-  cCtx.strokeStyle = 'rgba(100,116,139,0.44)';
-  cCtx.lineWidth = 2.5;
-  for (let x = 0; x <= size; x += 64) {
-    cCtx.beginPath();
-    cCtx.moveTo(x, 0);
-    cCtx.lineTo(x, size);
-    cCtx.stroke();
-  }
-  // Subtle lower hygienic dado band
-  cCtx.fillStyle = 'rgba(148,163,184,0.16)';
-  cCtx.fillRect(0, 212, size, 44);
-  cCtx.fillStyle = 'rgba(71,85,105,0.32)';
-  cCtx.fillRect(0, 210, size, 2.5);
+    // Subtle vertical micro-flute shading
+    for (let x = 0; x < size; x += 16) {
+      cCtx.fillStyle = 'rgba(100,116,139,0.11)';
+      cCtx.fillRect(x, 0, 2.5, size);
+    }
+    // Main insulated panel vertical joints
+    cCtx.strokeStyle = 'rgba(100,116,139,0.44)';
+    cCtx.lineWidth = 2.5;
+    for (let x = 0; x <= size; x += 64) {
+      cCtx.beginPath();
+      cCtx.moveTo(x, 0);
+      cCtx.lineTo(x, size);
+      cCtx.stroke();
+    }
+    // Subtle lower hygienic dado band
+    cCtx.fillStyle = 'rgba(148,163,184,0.16)';
+    cCtx.fillRect(0, 212, size, 44);
+    cCtx.fillStyle = 'rgba(71,85,105,0.32)';
+    cCtx.fillRect(0, 210, size, 2.5);
+  });
 
-  // Bump map: crisp vertical fluted ribs + deep panel joints
-  const [bCanvas, bCtx] = makeCanvas(size, size);
-  bCtx.fillStyle = '#B8B8B8';
-  bCtx.fillRect(0, 0, size, size);
-  for (let x = 0; x < size; x += 16) {
-    const grad = bCtx.createLinearGradient(x, 0, x + 16, 0);
-    grad.addColorStop(0, '#787878');
-    grad.addColorStop(0.22, '#E4E4E4');
-    grad.addColorStop(0.78, '#E4E4E4');
-    grad.addColorStop(1, '#787878');
-    bCtx.fillStyle = grad;
-    bCtx.fillRect(x, 0, 16, size);
-  }
-  bCtx.fillStyle = '#282828';
-  for (let x = 0; x <= size; x += 64) {
-    bCtx.fillRect(Math.max(0, x - 1), 0, 3.5, size);
-  }
-  bCtx.fillStyle = '#525252';
-  bCtx.fillRect(0, 210, size, 3.5);
+  const bCanvas = getOrCreateCanvas('panel:bump', size, size, (bCtx) => {
+    bCtx.fillStyle = '#B8B8B8';
+    bCtx.fillRect(0, 0, size, size);
+    for (let x = 0; x < size; x += 16) {
+      const grad = bCtx.createLinearGradient(x, 0, x + 16, 0);
+      grad.addColorStop(0, '#787878');
+      grad.addColorStop(0.22, '#E4E4E4');
+      grad.addColorStop(0.78, '#E4E4E4');
+      grad.addColorStop(1, '#787878');
+      bCtx.fillStyle = grad;
+      bCtx.fillRect(x, 0, 16, size);
+    }
+    bCtx.fillStyle = '#282828';
+    for (let x = 0; x <= size; x += 64) {
+      bCtx.fillRect(Math.max(0, x - 1), 0, 3.5, size);
+    }
+    bCtx.fillStyle = '#525252';
+    bCtx.fillRect(0, 210, size, 3.5);
+  });
 
-  // Roughness map: hygienic satin finish with matte panel seams
-  const [rCanvas, rCtx] = makeCanvas(size, size);
-  rCtx.fillStyle = '#929292';
-  rCtx.fillRect(0, 0, size, size);
-  for (let x = 0; x < size; x += 16) {
-    rCtx.fillStyle = 'rgba(255,255,255,0.1)';
-    rCtx.fillRect(x + 4, 0, 8, size);
-  }
-  rCtx.fillStyle = '#EAEAEA';
-  for (let x = 0; x <= size; x += 64) {
-    rCtx.fillRect(Math.max(0, x - 1), 0, 3.5, size);
-  }
+  const rCanvas = getOrCreateCanvas('panel:rough', size, size, (rCtx) => {
+    rCtx.fillStyle = '#929292';
+    rCtx.fillRect(0, 0, size, size);
+    for (let x = 0; x < size; x += 16) {
+      rCtx.fillStyle = 'rgba(255,255,255,0.1)';
+      rCtx.fillRect(x + 4, 0, 8, size);
+    }
+    rCtx.fillStyle = '#EAEAEA';
+    for (let x = 0; x <= size; x += 64) {
+      rCtx.fillRect(Math.max(0, x - 1), 0, 3.5, size);
+    }
+  });
 
   const set: PbrTextureSet = {
     map: finalizePbrTexture(`${key}:map`, cCanvas, [repeatX, 1], true),
@@ -245,68 +261,68 @@ export function getAsphaltYardPbr(repeatX = 18, repeatZ = 14): PbrTextureSet {
 
   const size = 256;
 
-  // Color map: rich dark charcoal-slate asphalt (#334155-#475569) so bright GMP building & markings pop
-  const [cCanvas, cCtx] = makeCanvas(size, size);
-  cCtx.fillStyle = '#334155';
-  cCtx.fillRect(0, 0, size, size);
+  const cCanvas = getOrCreateCanvas('asphalt:map', size, size, (cCtx) => {
+    cCtx.fillStyle = '#334155';
+    cCtx.fillRect(0, 0, size, size);
 
-  const rand = makeRng(9001);
-  // Subtle aggregate tonal patches
-  for (let i = 0; i < 36; i++) {
-    const x = rand() * size;
-    const y = rand() * size;
-    const rad = 18 + rand() * 36;
-    const grad = cCtx.createRadialGradient(x, y, 2, x, y, rad);
-    grad.addColorStop(0, rand() > 0.5 ? 'rgba(71,85,105,0.34)' : 'rgba(15,23,42,0.28)');
-    grad.addColorStop(1, 'rgba(51,65,85,0)');
-    cCtx.fillStyle = grad;
-    cCtx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
-  }
-  for (let i = 0; i < 3200; i++) {
-    const x = rand() * size;
-    const y = rand() * size;
-    const s = rand() * 2.3 + 0.6;
-    const pick = rand();
-    if (pick > 0.72) {
-      cCtx.fillStyle = 'rgba(148,163,184,0.26)';
-    } else if (pick > 0.34) {
-      cCtx.fillStyle = 'rgba(15,23,42,0.38)';
-    } else {
-      cCtx.fillStyle = 'rgba(71,85,105,0.32)';
+    const rand = makeRng(9001);
+    // Subtle aggregate tonal patches
+    for (let i = 0; i < 36; i++) {
+      const x = rand() * size;
+      const y = rand() * size;
+      const rad = 18 + rand() * 36;
+      const grad = cCtx.createRadialGradient(x, y, 2, x, y, rad);
+      grad.addColorStop(0, rand() > 0.5 ? 'rgba(71,85,105,0.34)' : 'rgba(15,23,42,0.28)');
+      grad.addColorStop(1, 'rgba(51,65,85,0)');
+      cCtx.fillStyle = grad;
+      cCtx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
     }
-    cCtx.fillRect(x, y, s, s);
-  }
+    for (let i = 0; i < 3200; i++) {
+      const x = rand() * size;
+      const y = rand() * size;
+      const s = rand() * 2.3 + 0.6;
+      const pick = rand();
+      if (pick > 0.72) {
+        cCtx.fillStyle = 'rgba(148,163,184,0.26)';
+      } else if (pick > 0.34) {
+        cCtx.fillStyle = 'rgba(15,23,42,0.38)';
+      } else {
+        cCtx.fillStyle = 'rgba(71,85,105,0.32)';
+      }
+      cCtx.fillRect(x, y, s, s);
+    }
+  });
 
-  // Bump map: unmistakable high-contrast mineral aggregate gravel relief
-  const [bCanvas, bCtx] = makeCanvas(size, size);
-  bCtx.fillStyle = '#7A7A7A';
-  bCtx.fillRect(0, 0, size, size);
+  const bCanvas = getOrCreateCanvas('asphalt:bump', size, size, (bCtx) => {
+    bCtx.fillStyle = '#7A7A7A';
+    bCtx.fillRect(0, 0, size, size);
 
-  const randB = makeRng(9002);
-  for (let i = 0; i < 4000; i++) {
-    const x = randB() * size;
-    const y = randB() * size;
-    const s = randB() * 2.5 + 0.7;
-    const v = Math.round(36 + randB() * 196);
-    bCtx.fillStyle = `rgb(${v},${v},${v})`;
-    bCtx.fillRect(x, y, s, s);
-  }
+    const randB = makeRng(9002);
+    for (let i = 0; i < 4000; i++) {
+      const x = randB() * size;
+      const y = randB() * size;
+      const s = randB() * 2.5 + 0.7;
+      const v = Math.round(36 + randB() * 196);
+      bCtx.fillStyle = `rgb(${v},${v},${v})`;
+      bCtx.fillRect(x, y, s, s);
+    }
+  });
 
-  // Roughness map: matte tarmac with subtle wet-sheen mineral speckle for raking sunlight glint
-  const [rCanvas, rCtx] = makeCanvas(size, size);
-  rCtx.fillStyle = '#D4D4D4';
-  rCtx.fillRect(0, 0, size, size);
+  const rCanvas = getOrCreateCanvas('asphalt:rough', size, size, (rCtx) => {
+    rCtx.fillStyle = '#D4D4D4';
+    rCtx.fillRect(0, 0, size, size);
 
-  const randR = makeRng(9003);
-  for (let i = 0; i < 2400; i++) {
-    const x = randR() * size;
-    const y = randR() * size;
-    const s = randR() * 2.4 + 0.8;
-    const isSpeckle = randR() > 0.82;
-    const v = isSpeckle ? Math.round(92 + randR() * 58) : Math.round(182 + randR() * 68);
-    rCtx.fillStyle = `rgb(${v},${v},${v})`;
-    rCtx.fillRect(x, y, s, s);
-  }
+    const randR = makeRng(9003);
+    for (let i = 0; i < 2400; i++) {
+      const x = randR() * size;
+      const y = randR() * size;
+      const s = randR() * 2.4 + 0.8;
+      const isSpeckle = randR() > 0.82;
+      const v = isSpeckle ? Math.round(92 + randR() * 58) : Math.round(182 + randR() * 68);
+      rCtx.fillStyle = `rgb(${v},${v},${v})`;
+      rCtx.fillRect(x, y, s, s);
+    }
+  });
 
   const set: PbrTextureSet = {
     map: finalizePbrTexture(`${key}:map`, cCanvas, [repeatX, repeatZ], true),
@@ -326,47 +342,48 @@ export function getCorrugatedCardboardPbr(repeatX = 1, repeatY = 1): PbrSurfaceM
   if (cached) return cached;
 
   const size = 256;
-  const [bCanvas, bCtx] = makeCanvas(size, size);
-  bCtx.fillStyle = '#9E9E9E';
-  bCtx.fillRect(0, 0, size, size);
+  const bCanvas = getOrCreateCanvas('cardboard:bump', size, size, (bCtx) => {
+    bCtx.fillStyle = '#9E9E9E';
+    bCtx.fillRect(0, 0, size, size);
 
-  // High-contrast corrugated flute ribs
-  for (let x = 0; x < size; x += 8) {
-    bCtx.fillStyle = '#D2D2D2';
-    bCtx.fillRect(x, 0, 4, size);
-    bCtx.fillStyle = '#6E6E6E';
-    bCtx.fillRect(x + 4, 0, 4, size);
-  }
-  // Cardboard fiber speckle
-  const randB = makeRng(5511);
-  for (let i = 0; i < 1400; i++) {
-    const x = randB() * size;
-    const y = randB() * size;
-    const v = Math.round(92 + randB() * 110);
-    bCtx.fillStyle = `rgba(${v},${v},${v},0.52)`;
-    bCtx.fillRect(x, y, 2.8, 1.3);
-  }
-  // Horizontal box tape seam across middle
-  bCtx.fillStyle = '#E0E0E0';
-  bCtx.fillRect(0, size / 2 - 8, size, 16);
-  bCtx.fillStyle = '#404040';
-  bCtx.fillRect(0, size / 2 - 9, size, 2.5);
-  bCtx.fillRect(0, size / 2 + 8, size, 2.5);
+    // High-contrast corrugated flute ribs
+    for (let x = 0; x < size; x += 8) {
+      bCtx.fillStyle = '#D2D2D2';
+      bCtx.fillRect(x, 0, 4, size);
+      bCtx.fillStyle = '#6E6E6E';
+      bCtx.fillRect(x + 4, 0, 4, size);
+    }
+    // Cardboard fiber speckle
+    const randB = makeRng(5511);
+    for (let i = 0; i < 1400; i++) {
+      const x = randB() * size;
+      const y = randB() * size;
+      const v = Math.round(92 + randB() * 110);
+      bCtx.fillStyle = `rgba(${v},${v},${v},0.52)`;
+      bCtx.fillRect(x, y, 2.8, 1.3);
+    }
+    // Horizontal box tape seam across middle
+    bCtx.fillStyle = '#E0E0E0';
+    bCtx.fillRect(0, size / 2 - 8, size, 16);
+    bCtx.fillStyle = '#404040';
+    bCtx.fillRect(0, size / 2 - 9, size, 2.5);
+    bCtx.fillRect(0, size / 2 + 8, size, 2.5);
+  });
 
-  // Roughness map: matte kraft fiber with glossier center packing tape strip
-  const [rCanvas, rCtx] = makeCanvas(size, size);
-  rCtx.fillStyle = '#DEDEDE';
-  rCtx.fillRect(0, 0, size, size);
-  const randR = makeRng(5512);
-  for (let i = 0; i < 980; i++) {
-    const x = randR() * size;
-    const y = randR() * size;
-    const v = Math.round(188 + randR() * 60);
-    rCtx.fillStyle = `rgba(${v},${v},${v},0.46)`;
-    rCtx.fillRect(x, y, 3, 1.5);
-  }
-  rCtx.fillStyle = '#6C6C6C';
-  rCtx.fillRect(0, size / 2 - 8, size, 16);
+  const rCanvas = getOrCreateCanvas('cardboard:rough', size, size, (rCtx) => {
+    rCtx.fillStyle = '#DEDEDE';
+    rCtx.fillRect(0, 0, size, size);
+    const randR = makeRng(5512);
+    for (let i = 0; i < 980; i++) {
+      const x = randR() * size;
+      const y = randR() * size;
+      const v = Math.round(188 + randR() * 60);
+      rCtx.fillStyle = `rgba(${v},${v},${v},0.46)`;
+      rCtx.fillRect(x, y, 3, 1.5);
+    }
+    rCtx.fillStyle = '#6C6C6C';
+    rCtx.fillRect(0, size / 2 - 8, size, 16);
+  });
 
   const maps: PbrSurfaceMaps = {
     bumpMap: finalizePbrTexture(`${key}:bump`, bCanvas, [repeatX, repeatY], false),
@@ -385,45 +402,46 @@ export function getWoodPalletPbr(repeatX = 1, repeatY = 1): PbrSurfaceMaps {
   if (cached) return cached;
 
   const size = 256;
-  const [bCanvas, bCtx] = makeCanvas(size, size);
-  bCtx.fillStyle = '#A8A8A8';
-  bCtx.fillRect(0, 0, size, size);
-
-  // Pallet plank slats & deep grooves
   const slatCount = 5;
   const slatH = size / slatCount;
-  for (let i = 0; i < slatCount; i++) {
-    const y0 = i * slatH;
-    bCtx.fillStyle = '#222222';
-    bCtx.fillRect(0, y0, size, 6);
-  }
-  // Longitudinal wood/polymer rib grain
-  const rand = makeRng(6123);
-  for (let i = 0; i < 560; i++) {
-    const x = rand() * size;
-    const y = rand() * size;
-    const len = 20 + rand() * 54;
-    const v = Math.round(108 + rand() * 116);
-    bCtx.fillStyle = `rgba(${v},${v},${v},0.55)`;
-    bCtx.fillRect(x, y, len, 1.8);
-  }
 
-  const [rCanvas, rCtx] = makeCanvas(size, size);
-  rCtx.fillStyle = '#C4C4C4';
-  rCtx.fillRect(0, 0, size, size);
-  for (let i = 0; i < slatCount; i++) {
-    rCtx.fillStyle = '#EBEBEB';
-    rCtx.fillRect(0, i * slatH, size, 5);
-  }
-  const randR = makeRng(6124);
-  for (let i = 0; i < 360; i++) {
-    const x = randR() * size;
-    const y = randR() * size;
-    const len = 16 + randR() * 44;
-    const v = Math.round(160 + randR() * 65);
-    rCtx.fillStyle = `rgba(${v},${v},${v},0.35)`;
-    rCtx.fillRect(x, y, len, 2);
-  }
+  const bCanvas = getOrCreateCanvas('pallet:bump', size, size, (bCtx) => {
+    bCtx.fillStyle = '#A8A8A8';
+    bCtx.fillRect(0, 0, size, size);
+
+    for (let i = 0; i < slatCount; i++) {
+      const y0 = i * slatH;
+      bCtx.fillStyle = '#222222';
+      bCtx.fillRect(0, y0, size, 6);
+    }
+    const rand = makeRng(6123);
+    for (let i = 0; i < 560; i++) {
+      const x = rand() * size;
+      const y = rand() * size;
+      const len = 20 + rand() * 54;
+      const v = Math.round(108 + rand() * 116);
+      bCtx.fillStyle = `rgba(${v},${v},${v},0.55)`;
+      bCtx.fillRect(x, y, len, 1.8);
+    }
+  });
+
+  const rCanvas = getOrCreateCanvas('pallet:rough', size, size, (rCtx) => {
+    rCtx.fillStyle = '#C4C4C4';
+    rCtx.fillRect(0, 0, size, size);
+    for (let i = 0; i < slatCount; i++) {
+      rCtx.fillStyle = '#EBEBEB';
+      rCtx.fillRect(0, i * slatH, size, 5);
+    }
+    const randR = makeRng(6124);
+    for (let i = 0; i < 360; i++) {
+      const x = randR() * size;
+      const y = randR() * size;
+      const len = 16 + randR() * 44;
+      const v = Math.round(160 + randR() * 65);
+      rCtx.fillStyle = `rgba(${v},${v},${v},0.35)`;
+      rCtx.fillRect(x, y, len, 2);
+    }
+  });
 
   const maps: PbrSurfaceMaps = {
     bumpMap: finalizePbrTexture(`${key}:bump`, bCanvas, [repeatX, repeatY], false),
@@ -443,42 +461,47 @@ export function getDiamondTreadplatePbr(repeatX = 4, repeatY = 4): PbrSurfaceMap
   if (cached) return cached;
 
   const size = 256;
-  const [bCanvas, bCtx] = makeCanvas(size, size);
-  bCtx.fillStyle = '#444444';
-  bCtx.fillRect(0, 0, size, size);
-
-  const [rCanvas, rCtx] = makeCanvas(size, size);
-  rCtx.fillStyle = '#C8C8C8';
-  rCtx.fillRect(0, 0, size, size);
-
   const step = 32;
-  for (let row = 0; row < size / step; row++) {
-    for (let col = 0; col < size / step; col++) {
-      const cx = col * step + step / 2;
-      const cy = row * step + step / 2;
-      const angle = (row + col) % 2 === 0 ? Math.PI / 4 : -Math.PI / 4;
 
-      // Raised high-contrast diamond bump
-      bCtx.save();
-      bCtx.translate(cx, cy);
-      bCtx.rotate(angle);
-      bCtx.fillStyle = '#F6F6F6';
-      bCtx.beginPath();
-      bCtx.ellipse(0, 0, 10.5, 3.6, 0, 0, Math.PI * 2);
-      bCtx.fill();
-      bCtx.restore();
-
-      // Polished raised tread tips (lower roughness = crisp specular glints)
-      rCtx.save();
-      rCtx.translate(cx, cy);
-      rCtx.rotate(angle);
-      rCtx.fillStyle = '#464646';
-      rCtx.beginPath();
-      rCtx.ellipse(0, 0, 9.8, 3.1, 0, 0, Math.PI * 2);
-      rCtx.fill();
-      rCtx.restore();
+  const bCanvas = getOrCreateCanvas('treadplate:bump', size, size, (bCtx) => {
+    bCtx.fillStyle = '#444444';
+    bCtx.fillRect(0, 0, size, size);
+    for (let row = 0; row < size / step; row++) {
+      for (let col = 0; col < size / step; col++) {
+        const cx = col * step + step / 2;
+        const cy = row * step + step / 2;
+        const angle = (row + col) % 2 === 0 ? Math.PI / 4 : -Math.PI / 4;
+        bCtx.save();
+        bCtx.translate(cx, cy);
+        bCtx.rotate(angle);
+        bCtx.fillStyle = '#F6F6F6';
+        bCtx.beginPath();
+        bCtx.ellipse(0, 0, 10.5, 3.6, 0, 0, Math.PI * 2);
+        bCtx.fill();
+        bCtx.restore();
+      }
     }
-  }
+  });
+
+  const rCanvas = getOrCreateCanvas('treadplate:rough', size, size, (rCtx) => {
+    rCtx.fillStyle = '#C8C8C8';
+    rCtx.fillRect(0, 0, size, size);
+    for (let row = 0; row < size / step; row++) {
+      for (let col = 0; col < size / step; col++) {
+        const cx = col * step + step / 2;
+        const cy = row * step + step / 2;
+        const angle = (row + col) % 2 === 0 ? Math.PI / 4 : -Math.PI / 4;
+        rCtx.save();
+        rCtx.translate(cx, cy);
+        rCtx.rotate(angle);
+        rCtx.fillStyle = '#464646';
+        rCtx.beginPath();
+        rCtx.ellipse(0, 0, 9.8, 3.1, 0, 0, Math.PI * 2);
+        rCtx.fill();
+        rCtx.restore();
+      }
+    }
+  });
 
   const maps: PbrSurfaceMaps = {
     bumpMap: finalizePbrTexture(`${key}:bump`, bCanvas, [repeatX, repeatY], false),
@@ -498,33 +521,38 @@ export function getBrushedMetalPbr(repeatX = 2, repeatY = 2): PbrSurfaceMaps {
   if (cached) return cached;
 
   const size = 256;
-  const [bCanvas, bCtx] = makeCanvas(size, size);
-  bCtx.fillStyle = '#808080';
-  bCtx.fillRect(0, 0, size, size);
+  const bCanvas = getOrCreateCanvas('brushed:bump', size, size, (bCtx) => {
+    bCtx.fillStyle = '#808080';
+    bCtx.fillRect(0, 0, size, size);
+    const rand = makeRng(7741);
+    for (let y = 0; y < size; y++) {
+      const vB = Math.round(96 + rand() * 68);
+      bCtx.fillStyle = `rgb(${vB},${vB},${vB})`;
+      bCtx.fillRect(0, y, size, 1);
+      // advance RNG identically to original loop
+      rand();
+    }
+    for (let i = 0; i < 420; i++) {
+      const x = rand() * size;
+      const y = rand() * size;
+      const len = 28 + rand() * 96;
+      const v = Math.round(160 + rand() * 70);
+      bCtx.fillStyle = `rgba(${v},${v},${v},0.48)`;
+      bCtx.fillRect(x, y, len, 1);
+    }
+  });
 
-  const [rCanvas, rCtx] = makeCanvas(size, size);
-  rCtx.fillStyle = '#888888';
-  rCtx.fillRect(0, 0, size, size);
-
-  const rand = makeRng(7741);
-  for (let y = 0; y < size; y++) {
-    const vB = Math.round(96 + rand() * 68);
-    bCtx.fillStyle = `rgb(${vB},${vB},${vB})`;
-    bCtx.fillRect(0, y, size, 1);
-
-    const vR = Math.round(92 + rand() * 76);
-    rCtx.fillStyle = `rgb(${vR},${vR},${vR})`;
-    rCtx.fillRect(0, y, size, 1);
-  }
-  // Fine horizontal micro-scratches
-  for (let i = 0; i < 420; i++) {
-    const x = rand() * size;
-    const y = rand() * size;
-    const len = 28 + rand() * 96;
-    const v = Math.round(160 + rand() * 70);
-    bCtx.fillStyle = `rgba(${v},${v},${v},0.48)`;
-    bCtx.fillRect(x, y, len, 1);
-  }
+  const rCanvas = getOrCreateCanvas('brushed:rough', size, size, (rCtx) => {
+    rCtx.fillStyle = '#888888';
+    rCtx.fillRect(0, 0, size, size);
+    const rand = makeRng(7741);
+    for (let y = 0; y < size; y++) {
+      rand();
+      const vR = Math.round(92 + rand() * 76);
+      rCtx.fillStyle = `rgb(${vR},${vR},${vR})`;
+      rCtx.fillRect(0, y, size, 1);
+    }
+  });
 
   const maps: PbrSurfaceMaps = {
     bumpMap: finalizePbrTexture(`${key}:bump`, bCanvas, [repeatX, repeatY], false),

@@ -5,6 +5,7 @@ export const FACTORY_DIMENSIONS = {
   hallDepthZ: 36, // Production hall North -> South (meters)
   personnelDepthZ: 8, // Personnel strip Z: 36..44
   totalDepthZ: 44, // Building footprint
+  ceilingHeight: 3.5, // Clear floor-to-ceiling height (all horizontal MEP concealed above Y=3.5m)
   hallHeight: 6.0,
   personnelHeight: 4.0,
   killStepX: 36,
@@ -37,6 +38,20 @@ export const DEMAND_LIMITS = {
   bakpaoMin: 3000,
   bakpaoMax: 10000,
   bakpaoStep: 500,
+} as const;
+
+export const LOGISTICS_PHYSICS = {
+  rotiPcsPerCarton: 12,
+  bakpaoPcsPerCarton: 24,
+  cartonsPerPallet: 25,
+  rmKgPerPallet: 500,
+  rmPalletsPerTruck: 12,
+  fgPalletsPerTruck: 10,
+  processLossFactor: 1.03,
+  rotiPiecePitchM: 0.42,
+  bakpaoPiecePitchM: 0.36,
+  campusSpeedLimitMps: 4.17, // 15 km/h
+  forkliftSpeedMps: 1.4,
 } as const;
 
 export const MATERIAL_PALETTE = {

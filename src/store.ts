@@ -180,7 +180,7 @@ export const useBakeryStore = create<BakeryStoreState>((set) => ({
   stationSearchQuery: '',
 
   running: true,
-  speed: 10,
+  speed: 1,
   scenario: 'normal',
   demandRoti: SHIFT_DEFAULTS.rotiDemandPerShift,
   demandBakpao: SHIFT_DEFAULTS.bakpaoDemandPerShift,

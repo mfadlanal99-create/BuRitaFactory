@@ -118,12 +118,12 @@ export const ZONES: ZoneDef[] = [
     careLevel: 'Non-Produksi',
     color: ZONE_COLORS.utilities,
     pressurePa: null,
-    x: 12,
-    z: 45,
-    width: 44,
-    depth: 6,
+    x: 13.8,
+    z: -15.8,
+    width: 44.8,
+    depth: 5,
     description:
-      'Boiler steam generator, kompresor + air dryer, chiller unit, WTP/RO, genset, dan panel listrik utama.',
+      'Halaman utilitas BELAKANG (utara): boiler, kompresor + air dryer, chiller, WTP (sand-carbon-RO-UV), tangki air & hidran, gardu trafo, LVMDP, genset — terhubung ke gedung via jembatan pipa di atas jalan servis/akses damkar. WWTP di barat laut (downwind).',
   },
 ];
 
@@ -187,7 +187,7 @@ export const WALLS: WallSegmentDef[] = [
     thickness: T,
     kind: 'exterior',
     openings: [
-      { id: 'op-dock-rm-dry', offset: 8, width: 6, height: 3.8, doorType: 'dock', label: 'Dock RM Kering', hasAirCurtain: true },
+      { id: 'op-dock-rm-dry', offset: 8, width: 6, height: 3.35, doorType: 'dock', label: 'Dock RM Kering', hasAirCurtain: true },
       { id: 'op-dock-rm-cold', offset: 21, width: 4.2, height: 3.4, doorType: 'dock', label: 'Dock Cold RM', hasAirCurtain: true },
       { id: 'op-exit-ws', offset: 28.5, width: 1.4, height: 2.2, doorType: 'emergency_exit', label: 'Pintu Darurat Barat Selatan (EXIT-05)' },
     ],
@@ -203,8 +203,8 @@ export const WALLS: WallSegmentDef[] = [
     thickness: T,
     kind: 'exterior',
     openings: [
-      { id: 'op-dock-fg-roti', offset: 11, width: 5.5, height: 3.8, doorType: 'dock', label: 'Dock FG Roti', hasAirCurtain: true },
-      { id: 'op-dock-fg-bakpao', offset: 24, width: 4.8, height: 3.6, doorType: 'dock', label: 'Dock FG Bakpao', hasAirCurtain: true },
+      { id: 'op-dock-fg-roti', offset: 11, width: 5.5, height: 3.35, doorType: 'dock', label: 'Dock FG Roti', hasAirCurtain: true },
+      { id: 'op-dock-fg-bakpao', offset: 24, width: 4.8, height: 3.35, doorType: 'dock', label: 'Dock FG Bakpao', hasAirCurtain: true },
       { id: 'op-exit-es', offset: 31.8, width: 1.4, height: 2.2, doorType: 'emergency_exit', label: 'Pintu Darurat Timur Selatan (EXIT-06)' },
     ],
   },
@@ -448,7 +448,7 @@ export const WALLS: WallSegmentDef[] = [
     z1: 19,
     x2: 57.5,
     z2: 19,
-    height: 3.6,
+    height: 3.5,
     thickness: 0.18,
     kind: 'partition',
     openings: [
@@ -594,8 +594,8 @@ export const CAMERA_PRESETS: CameraPreset[] = [
     label: 'Kawasan',
     shortLabel: 'Kawasan',
     description: 'Tampak keseluruhan kawasan pabrik internasional (timbangan truk, parkir, gerbang)',
-    position: [-40, 62, 114],
-    target: [22, 0, 29],
+    position: [-40, 62, 112],
+    target: [22, 0, 25],
   },
   {
     id: 'roti',

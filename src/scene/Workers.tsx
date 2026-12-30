@@ -7,6 +7,23 @@ import type { WorkerDef } from '../types';
 
 type AnimationArchetype = 'handling' | 'inspecting' | 'monitoring';
 
+interface WalkPathDef {
+  waypoints: [number, number][];
+  pauseSec: number;
+  speedMps: number;
+}
+
+const WORKER_WALK_PATHS: Record<string, WalkPathDef> = {
+  W1: { waypoints: [[15.4, 4.1], [16.5, 4.1]], pauseSec: 3.5, speedMps: 0.7 },
+  W6: { waypoints: [[28.7, 10.6], [33.5, 10.6]], pauseSec: 4.0, speedMps: 1.0 },
+  W8: { waypoints: [[42.6, 15.3], [46.3, 15.3], [49.4, 15.3]], pauseSec: 3.5, speedMps: 1.0 },
+  W9: { waypoints: [[54.4, 15.6], [57.2, 15.6]], pauseSec: 3.0, speedMps: 0.95 },
+  W15: { waypoints: [[54.4, 28.0], [57.2, 28.0]], pauseSec: 3.0, speedMps: 0.95 },
+  W18: { waypoints: [[2.4, 11.4], [2.4, 15.2], [4.0, 20.0], [4.0, 31.8]], pauseSec: 3.5, speedMps: 1.05 },
+  W19: { waypoints: [[48.3, 42.3], [34.0, 42.3], [21.6, 42.3]], pauseSec: 3.0, speedMps: 1.15 },
+  W20: { waypoints: [[12.0, 43.0], [21.6, 43.0], [41.9, 43.0]], pauseSec: 2.5, speedMps: 1.1 },
+};
+
 interface CompiledWorker {
   worker: WorkerDef;
   archetype: AnimationArchetype;
@@ -15,6 +32,15 @@ interface CompiledWorker {
   gloveColor: string;
   baseMat: THREE.Matrix4;
   animTime: number;
+  walkPath?: {
+    points: [number, number][];
+    segLens: number[];
+    totalLen: number;
+    pauseSec: number;
+    speedMps: number;
+    cycleSec: number;
+    phaseOffset: number;
+  };
 }
 
 function getWorkerArchetype(worker: WorkerDef): AnimationArchetype {
@@ -66,9 +92,58 @@ function composeLocal(
   out.compose(VEC_POS, QUAT, VEC_SCALE);
 }
 
+function samplePingPong(
+  wp: NonNullable<CompiledWorker['walkPath']>,
+  t: number
+): { x: number; z: number; rotY: number; moving: boolean } {
+  const half = wp.cycleSec * 0.5;
+  const travelDur = wp.totalLen / wp.speedMps;
+  const local = ((t + wp.phaseOffset) % wp.cycleSec + wp.cycleSec) % wp.cycleSec;
+  let dist = 0;
+  let forward = true;
+  let moving = false;
+
+  if (local < travelDur) {
+    dist = local * wp.speedMps;
+    forward = true;
+    moving = true;
+  } else if (local < half) {
+    dist = wp.totalLen;
+    forward = true;
+    moving = false;
+  } else if (local < half + travelDur) {
+    dist = wp.totalLen - (local - half) * wp.speedMps;
+    forward = false;
+    moving = true;
+  } else {
+    dist = 0;
+    forward = false;
+    moving = false;
+  }
+
+  let acc = 0;
+  for (let i = 0; i < wp.segLens.length; i++) {
+    const segLen = wp.segLens[i];
+    if (dist <= acc + segLen || i === wp.segLens.length - 1) {
+      const a = wp.points[i];
+      const b = wp.points[i + 1];
+      const u = Math.max(0, Math.min(1, (dist - acc) / Math.max(1e-5, segLen)));
+      const x = a[0] + (b[0] - a[0]) * u;
+      const z = a[1] + (b[1] - a[1]) * u;
+      const dx = forward ? b[0] - a[0] : a[0] - b[0];
+      const dz = forward ? b[1] - a[1] : a[1] - b[1];
+      // Worker front faces +Z in local frame -> rotY = atan2(dx, dz)
+      return { x, z, rotY: Math.atan2(dx, dz), moving };
+    }
+    acc += segLen;
+  }
+  return { x: wp.points[0][0], z: wp.points[0][1], rotY: 0, moving: false };
+}
+
 /**
- * All 18 articulated, animated APD workers rendered via 11 InstancedMeshes
- * (cuts 486 draw calls -> 11 draw calls, 0 shadow draws, 1 consolidated useFrame).
+ * All 20 articulated, animated APD workers rendered via 12 InstancedMeshes
+ * (still 12 draw calls total, 0 shadow draws, 1 consolidated useFrame).
+ * Mobile operators walk naturally along collision-free aisles with leg/boot swing.
  */
 function WorkersInstanced() {
   const bootSoleRef = useRef<THREE.InstancedMesh>(null);
@@ -91,6 +166,30 @@ function WorkersInstanced() {
       const hasApron = worker.zone === 'filling' || worker.zone === 'fg' || worker.zone === 'white';
       const apronColor =
         worker.zone === 'filling' ? '#2563EB' : worker.zone === 'fg' ? '#1E40AF' : '#E0F2FE';
+      const walkDef = WORKER_WALK_PATHS[worker.id];
+      let walkPath: CompiledWorker['walkPath'];
+      if (walkDef) {
+        const segLens: number[] = [];
+        let totalLen = 0;
+        for (let k = 0; k < walkDef.waypoints.length - 1; k++) {
+          const len = Math.hypot(
+            walkDef.waypoints[k + 1][0] - walkDef.waypoints[k][0],
+            walkDef.waypoints[k + 1][1] - walkDef.waypoints[k][1]
+          );
+          segLens.push(len);
+          totalLen += len;
+        }
+        const travelDur = totalLen / walkDef.speedMps;
+        walkPath = {
+          points: walkDef.waypoints,
+          segLens,
+          totalLen,
+          pauseSec: walkDef.pauseSec,
+          speedMps: walkDef.speedMps,
+          cycleSec: (travelDur + walkDef.pauseSec) * 2,
+          phaseOffset: i * 4.7,
+        };
+      }
       return {
         worker,
         archetype: getWorkerArchetype(worker),
@@ -99,6 +198,7 @@ function WorkersInstanced() {
         gloveColor: worker.hasGloves ? '#0EA5E9' : '#E5B893',
         baseMat,
         animTime: i * 1.13,
+        walkPath,
       };
     });
   }, []);
@@ -202,10 +302,12 @@ function WorkersInstanced() {
     }
   }, [compiled]);
 
-  // Single consolidated useFrame animating all 18 workers' upper bodies via InstancedMesh matrices
+  // Single consolidated useFrame animating all 20 workers (walk cycles + leg swing + station-aware alerts)
   useFrame((_, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
-    const rate = useBakeryStore.getState().running ? 1.0 : 0.14;
+    const { running, speed, simSnapshot } = useBakeryStore.getState();
+    const rate = running ? 1.0 : 0.14;
+    const walkRate = running ? Math.min(2.2, Math.max(1.0, Math.sqrt(speed) * 0.45)) : 0;
     const step = dt * rate;
     const times = animTimesRef.current;
 
@@ -218,7 +320,25 @@ function WorkersInstanced() {
       const t = (times[i] ?? c.animTime) + step;
       times[i] = t;
 
-      const bobY = Math.sin(t * 2.2) * 0.01;
+      // Station-aware alert check
+      const assignedState = c.worker.stationIds
+        .map((sid) => simSnapshot?.stations[sid]?.state)
+        .find((st) => st === 'ccp_hold' || st === 'down');
+      const isAlert = Boolean(assignedState);
+
+      let isWalking = false;
+      let walkPhase = 0;
+
+      if (c.walkPath && !isAlert) {
+        const wSample = samplePingPong(c.walkPath, t * Math.max(0.01, walkRate || 0.0001));
+        isWalking = running && wSample.moving;
+        walkPhase = t * (3.2 * Math.max(1, walkRate * 0.8));
+        composeLocal(M_BODY, wSample.x, 0, wSample.z, 0, wSample.rotY, 0);
+      } else {
+        M_BODY.copy(c.baseMat);
+      }
+
+      const bobY = isWalking ? Math.abs(Math.sin(walkPhase)) * 0.025 : Math.sin(t * 2.2) * 0.01;
       let torsoRx = 0.02;
       let torsoRy = 0;
       let lShRx = -0.18;
@@ -230,7 +350,26 @@ function WorkersInstanced() {
       let headRx = 0.04;
       let headRy = 0;
 
-      if (c.archetype === 'handling') {
+      if (isWalking) {
+        const swing = Math.sin(walkPhase);
+        torsoRx = 0.05;
+        torsoRy = -swing * 0.07;
+        lShRx = swing * 0.48;
+        lShRz = 0.06;
+        lElRx = -0.22;
+        rShRx = -swing * 0.48;
+        rShRz = -0.06;
+        rElRx = -0.22;
+        headRx = 0.02;
+        headRy = 0;
+      } else if (isAlert) {
+        torsoRx = 0.04;
+        lShRx = -0.32;
+        rShRx = -0.95;
+        rElRx = -0.35;
+        headRx = -0.08;
+        headRy = Math.sin(t * 3.2) * 0.28;
+      } else if (c.archetype === 'handling') {
         torsoRx = 0.06 + Math.sin(t * 2.4) * 0.035;
         lShRx = -0.42 + Math.sin(t * 2.4) * 0.22;
         lShRz = 0.08 + Math.cos(t * 1.2) * 0.04;
@@ -263,9 +402,39 @@ function WorkersInstanced() {
         headRy = Math.sin(t * 0.6) * 0.28;
       }
 
+      // Animated lower body (hip + alternating legs/boots) for mobile workers
+      if (c.walkPath) {
+        composeLocal(M_LOCAL, 0, 0.78 + bobY * 0.5, -0.01);
+        M_OUT.multiplyMatrices(M_BODY, M_LOCAL);
+        hipRef.current?.setMatrixAt(i, M_OUT);
+
+        const legSwing = isWalking ? Math.sin(walkPhase) * 0.42 : 0;
+        const sides = [-0.095, 0.095];
+        for (let sIdx = 0; sIdx < 2; sIdx++) {
+          const lx = sides[sIdx];
+          const swingAngle = sIdx === 0 ? -legSwing : legSwing;
+          const idx = i * 2 + sIdx;
+
+          composeLocal(M_LOCAL, lx, 0.76, -0.01, swingAngle, 0, 0);
+          M_SHOULDER.multiplyMatrices(M_BODY, M_LOCAL);
+
+          composeLocal(M_LOCAL, 0, -0.24, 0);
+          M_OUT.multiplyMatrices(M_SHOULDER, M_LOCAL);
+          legRef.current?.setMatrixAt(idx, M_OUT);
+
+          composeLocal(M_LOCAL, 0, -0.62, 0.025);
+          M_OUT.multiplyMatrices(M_SHOULDER, M_LOCAL);
+          bootUpperRef.current?.setMatrixAt(idx, M_OUT);
+
+          composeLocal(M_LOCAL, 0, -0.735, 0.045);
+          M_OUT.multiplyMatrices(M_SHOULDER, M_LOCAL);
+          bootSoleRef.current?.setMatrixAt(idx, M_OUT);
+        }
+      }
+
       // World body -> torso pivot
       composeLocal(M_LOCAL, 0, 0.84 + bobY, 0, torsoRx, torsoRy, 0);
-      M_TORSO.multiplyMatrices(c.baseMat, M_LOCAL);
+      M_TORSO.multiplyMatrices(M_BODY, M_LOCAL);
 
       // Torso cylinder
       composeLocal(M_LOCAL, 0, 0.25, 0);
@@ -341,6 +510,10 @@ function WorkersInstanced() {
       }
     }
 
+    if (bootSoleRef.current) bootSoleRef.current.instanceMatrix.needsUpdate = true;
+    if (bootUpperRef.current) bootUpperRef.current.instanceMatrix.needsUpdate = true;
+    if (legRef.current) legRef.current.instanceMatrix.needsUpdate = true;
+    if (hipRef.current) hipRef.current.instanceMatrix.needsUpdate = true;
     if (torsoRef.current) torsoRef.current.instanceMatrix.needsUpdate = true;
     if (yokeRef.current) yokeRef.current.instanceMatrix.needsUpdate = true;
     if (apronRef.current) apronRef.current.instanceMatrix.needsUpdate = true;
@@ -350,9 +523,6 @@ function WorkersInstanced() {
     if (maskRef.current) maskRef.current.instanceMatrix.needsUpdate = true;
     if (hairnetRef.current) hairnetRef.current.instanceMatrix.needsUpdate = true;
   });
-
-  // Avoid unused var M_BODY warning
-  void M_BODY;
 
   return (
     <group name="apd-workers">

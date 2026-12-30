@@ -12,6 +12,7 @@ import {
   Snowflake,
   Thermometer,
   TrendingUp,
+  Truck,
   X,
   Zap,
 } from 'lucide-react';
@@ -266,6 +267,7 @@ export function AnalyticsModal() {
   const kpi = simSnapshot?.kpi;
   const utilities = simSnapshot?.utilities;
   const financials = simSnapshot?.financials;
+  const logistics = simSnapshot?.logistics;
   const historySeries = (simSnapshot?.historySeries ?? []).map((pt) => ({
     ...pt,
     oeePct: Math.round(pt.globalOee * 1000) / 10,
@@ -707,6 +709,113 @@ export function AnalyticsModal() {
                     </div>
                     <div style={{ fontSize: 11, color: '#065f46', marginTop: 3 }}>
                       Estimasi Nilai Produksi dikurangi Kerugian Scrap
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Real-Time Mass Balance, Belt Speeds & Truck Logistics */}
+              <div>
+                <div
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    fontSize: 11,
+                    fontWeight: 700,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.04em',
+                    color: '#334155',
+                    marginBottom: 8,
+                  }}
+                >
+                  <Truck size={14} color="#0284c7" />
+                  <span>Alur Material, Neraca Massa &amp; Logistik Truk (Real-Time)</span>
+                </div>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+                    gap: 10,
+                  }}
+                >
+                  <div
+                    style={{
+                      padding: '12px 14px',
+                      borderRadius: 10,
+                      border: '1px solid #cbd5e1',
+                      background: '#f8fafc',
+                    }}
+                  >
+                    <div style={{ fontSize: 11, fontWeight: 600, color: '#475569' }}>
+                      Konsumsi Bahan Baku (RM + 3% Loss)
+                    </div>
+                    <div className="tabular-nums" style={{ fontSize: 18, fontWeight: 700, color: '#0f172a', marginTop: 3 }}>
+                      {formatNumberId(logistics?.rmConsumedKg ?? 0, 1)} kg
+                    </div>
+                    <div className="tabular-nums" style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
+                      {formatNumberId(logistics?.rmPalletsUsed ?? 0, 2)} palet RM (@500 kg)
+                    </div>
+                  </div>
+
+                  <div
+                    style={{
+                      padding: '12px 14px',
+                      borderRadius: 10,
+                      border: '1px solid #bfdbfe',
+                      background: '#eff6ff',
+                    }}
+                  >
+                    <div style={{ fontSize: 11, fontWeight: 600, color: '#1d4ed8' }}>
+                      Kecepatan Sabuk Konveyor (OPF)
+                    </div>
+                    <div className="tabular-nums" style={{ fontSize: 14, fontWeight: 700, color: '#1e3a8a', marginTop: 4 }}>
+                      Roti: {(logistics?.rotiBeltSpeedMps ?? 0.2).toFixed(3)} m/s
+                      <span style={{ fontWeight: 500, color: '#3b82f6' }}> (takt {formatNumberId(kpi?.roti.taktSec ?? 2.1, 1)} s)</span>
+                    </div>
+                    <div className="tabular-nums" style={{ fontSize: 13, fontWeight: 700, color: '#1e3a8a', marginTop: 2 }}>
+                      Bakpao: {(logistics?.bakpaoBeltSpeedMps ?? 0.086).toFixed(3)} m/s
+                      <span style={{ fontWeight: 500, color: '#3b82f6' }}> (takt {formatNumberId(kpi?.bakpao.taktSec ?? 4.2, 1)} s)</span>
+                    </div>
+                  </div>
+
+                  <div
+                    style={{
+                      padding: '12px 14px',
+                      borderRadius: 10,
+                      border: '1px solid #fde68a',
+                      background: '#fffbeb',
+                    }}
+                  >
+                    <div style={{ fontSize: 11, fontWeight: 600, color: '#b45309' }}>
+                      Output Karton &amp; Palet FG
+                    </div>
+                    <div className="tabular-nums" style={{ fontSize: 14, fontWeight: 700, color: '#78350f', marginTop: 4 }}>
+                      Roti: {formatNumberId(logistics?.fgCartonsRoti ?? 0)} ktn · {formatNumberId(logistics?.fgPalletsRoti ?? 0, 2)} palet
+                    </div>
+                    <div className="tabular-nums" style={{ fontSize: 13, fontWeight: 600, color: '#92400e', marginTop: 2 }}>
+                      Bakpao: {formatNumberId(logistics?.fgCartonsBakpao ?? 0)} ktn · {formatNumberId(logistics?.fgPalletsBakpao ?? 0, 2)} palet
+                    </div>
+                  </div>
+
+                  <div
+                    style={{
+                      padding: '12px 14px',
+                      borderRadius: 10,
+                      border: '1px solid #bae6fd',
+                      background: '#f0f9ff',
+                    }}
+                  >
+                    <div style={{ fontSize: 11, fontWeight: 600, color: '#0369a1' }}>
+                      Siklus Truk RM &amp; FG Cold Chain
+                    </div>
+                    <div style={{ fontSize: 11.5, fontWeight: 600, color: '#0f172a', marginTop: 4 }}>
+                      RM ({logistics?.rmTrucksReceived ?? 1} masuk):{' '}
+                      <span style={{ color: '#0284c7' }}>{logistics?.rmTruckPhase ?? 'Masuk Gerbang'}</span>
+                    </div>
+                    <div style={{ fontSize: 11.5, fontWeight: 600, color: '#0f172a', marginTop: 3 }}>
+                      FG ({logistics?.fgTrucksDispatched ?? 0} kirim):{' '}
+                      <span style={{ color: '#0369a1' }}>{logistics?.fgTruckPhase ?? 'Muat Karton di Dock FG-1'}</span>
                     </div>
                   </div>
                 </div>
