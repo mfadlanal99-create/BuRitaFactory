@@ -22,7 +22,7 @@ export const HACCP_POINTS: HaccpPoint[] = [
     nominalValue: 95.4,
     limitMin: 92,
     warningMarginPct: 10,
-    badgePosition: [36.0, 3.15, 8.8],
+    badgePosition: [52.0, 3.6, 10.5],
     disclaimer: HACCP_DISCLAIMER,
   },
   {
@@ -45,7 +45,7 @@ export const HACCP_POINTS: HaccpPoint[] = [
     nominalValue: 88.6,
     limitMin: 85,
     warningMarginPct: 10,
-    badgePosition: [36.0, 3.15, 23.0],
+    badgePosition: [52.0, 3.6, 25.5],
     disclaimer: HACCP_DISCLAIMER,
   },
   {
@@ -68,7 +68,7 @@ export const HACCP_POINTS: HaccpPoint[] = [
     nominalValue: 78.5,
     limitMin: 75,
     warningMarginPct: 10,
-    badgePosition: [30.4, 2.8, 32.8],
+    badgePosition: [32.4, 3.0, 43.0],
     disclaimer: HACCP_DISCLAIMER,
   },
   {
@@ -91,7 +91,7 @@ export const HACCP_POINTS: HaccpPoint[] = [
     nominalValue: 4.2,
     limitMax: 5.0,
     warningMarginPct: 10,
-    badgePosition: [27.2, 3.15, 32.8],
+    badgePosition: [28.6, 3.2, 43.0],
     disclaimer: HACCP_DISCLAIMER,
   },
   {
@@ -115,7 +115,7 @@ export const HACCP_POINTS: HaccpPoint[] = [
     nominalValue: 1.5,
     limitMax: 1.5,
     warningMarginPct: 10,
-    badgePosition: [46.3, 2.7, 14.0],
+    badgePosition: [64.3, 2.9, 16.5],
     disclaimer: HACCP_DISCLAIMER,
   },
   {
@@ -138,7 +138,7 @@ export const HACCP_POINTS: HaccpPoint[] = [
     limitMin: 35,
     limitMax: 38,
     warningMarginPct: 10,
-    badgePosition: [28.7, 3.2, 8.8],
+    badgePosition: [42.6, 3.5, 10.5],
     disclaimer: HACCP_DISCLAIMER,
   },
   {
@@ -160,7 +160,7 @@ export const HACCP_POINTS: HaccpPoint[] = [
     nominalValue: -19.5,
     limitMax: -18,
     warningMarginPct: 10,
-    badgePosition: [48.4, 3.2, 20.2],
+    badgePosition: [65.6, 4.9, 25.5],
     disclaimer: HACCP_DISCLAIMER,
   },
   {
@@ -183,7 +183,7 @@ export const HACCP_POINTS: HaccpPoint[] = [
     nominalValue: 18,
     limitMax: 50,
     warningMarginPct: 15,
-    badgePosition: [15.8, 2.5, 5.2],
+    badgePosition: [19.6, 2.7, 4.8],
     disclaimer: HACCP_DISCLAIMER,
   },
 ];

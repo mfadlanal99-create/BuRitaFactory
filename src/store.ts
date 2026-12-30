@@ -68,10 +68,15 @@ export interface BakeryStoreState {
   // Visibility & Camera
   layers: LayerVisibility;
   cutaway: boolean;
+  amenityFloorView: 'full' | 'floor2' | 'floor1';
   activeCameraPreset: CameraPresetId;
   cameraTransitionNonce: number;
   customCameraTarget: { position: [number, number, number]; target: [number, number, number] } | null;
   walkMode: boolean;
+  dropToWalkMode: boolean;
+  walkSpawnPreset: 'produksi' | 'lantai2' | 'plaza' | 'gerbang' | 'hvac' | 'musholah';
+  customWalkSpawn: [number, number, number] | null;
+  walkSpawnNonce: number;
   showcaseMode: boolean;
 
   // Selection & Tracing
@@ -119,9 +124,13 @@ export interface BakeryStoreState {
   setAllLayers: (partial: Partial<LayerVisibility>) => void;
   setCutaway: (value: boolean) => void;
   toggleCutaway: () => void;
+  setAmenityFloorView: (view: 'full' | 'floor2' | 'floor1') => void;
   setCameraPreset: (preset: CameraPresetId) => void;
   flyToCamera: (position: [number, number, number], target: [number, number, number]) => void;
   setWalkMode: (active: boolean) => void;
+  setDropToWalkMode: (active: boolean) => void;
+  dropWalkAt: (x: number, z: number) => void;
+  teleportWalk: (preset: 'produksi' | 'lantai2' | 'plaza' | 'gerbang' | 'hvac' | 'musholah') => void;
   setShowcaseMode: (v: boolean) => void;
   toggleShowcaseMode: () => void;
 
@@ -166,10 +175,15 @@ export interface BakeryStoreState {
 export const useBakeryStore = create<BakeryStoreState>((set) => ({
   layers: { ...DEFAULT_LAYERS },
   cutaway: true, // start cutaway ON so factory interior is immediately visible
+  amenityFloorView: 'full',
   activeCameraPreset: 'overview',
   cameraTransitionNonce: 0,
   customCameraTarget: null,
   walkMode: false,
+  dropToWalkMode: false,
+  walkSpawnPreset: 'produksi',
+  customWalkSpawn: null,
+  walkSpawnNonce: 0,
   showcaseMode: false,
 
   selectedStationId: null,
@@ -214,6 +228,7 @@ export const useBakeryStore = create<BakeryStoreState>((set) => ({
 
   setCutaway: (value) => set({ cutaway: value }),
   toggleCutaway: () => set((s) => ({ cutaway: !s.cutaway })),
+  setAmenityFloorView: (amenityFloorView) => set({ amenityFloorView }),
 
   setCameraPreset: (preset) =>
     set((s) => ({
@@ -233,10 +248,57 @@ export const useBakeryStore = create<BakeryStoreState>((set) => ({
     })),
 
   setWalkMode: (active) =>
-    set({
+    set((s) => ({
       walkMode: active,
-      ...(active ? { showcaseMode: false } : {}),
+      dropToWalkMode: false,
+      ...(active
+        ? {
+            showcaseMode: false,
+            cutaway: false,
+            layers: {
+              ...s.layers,
+              utilities: false,
+              hvacDucts: false,
+              electricalTray: false,
+              firePiping: false,
+            },
+          }
+        : {}),
+    })),
+
+  setDropToWalkMode: (active) =>
+    set({
+      dropToWalkMode: active,
+      ...(active ? { walkMode: false, showcaseMode: false } : {}),
     }),
+
+  dropWalkAt: (x, z) =>
+    set((s) => ({
+      walkMode: true,
+      dropToWalkMode: false,
+      showcaseMode: false,
+      cutaway: false,
+      customWalkSpawn: [x, 1.65, z],
+      walkSpawnNonce: s.walkSpawnNonce + 1,
+      layers: {
+        ...s.layers,
+        utilities: false,
+        hvacDucts: false,
+        electricalTray: false,
+        firePiping: false,
+      },
+    })),
+
+  teleportWalk: (preset) =>
+    set((s) => ({
+      walkMode: true,
+      dropToWalkMode: false,
+      showcaseMode: false,
+      cutaway: false,
+      customWalkSpawn: null,
+      walkSpawnPreset: preset,
+      walkSpawnNonce: s.walkSpawnNonce + 1,
+    })),
 
   setShowcaseMode: (v) =>
     set({

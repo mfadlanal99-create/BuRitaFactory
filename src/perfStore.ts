@@ -19,7 +19,7 @@ export interface PerfStoreState {
 
 export const usePerfStore = create<PerfStoreState>((set) => ({
   graphicsQuality: 'low',
-  lightingMode: 'dusk',
+  lightingMode: 'day',
   setLightingMode: (lightingMode) => set({ lightingMode }),
   perfStats: { fps: 60, calls: 0, triangles: 0 },
   setPerfStats: (perfStats) => set({ perfStats }),

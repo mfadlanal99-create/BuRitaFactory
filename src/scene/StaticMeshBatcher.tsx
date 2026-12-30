@@ -4,9 +4,27 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 
 interface MergeBucket {
   material: THREE.Material;
+  ownsMaterial: boolean;
   castShadow: boolean;
   receiveShadow: boolean;
   geos: THREE.BufferGeometry[];
+}
+
+function canUseVertexColorBucket(mat: THREE.Material): mat is THREE.MeshStandardMaterial {
+  if (!(mat instanceof THREE.MeshStandardMaterial)) return false;
+  if (mat.transparent || mat.opacity < 0.999) return false;
+  if (mat.side !== THREE.FrontSide || mat.polygonOffset || mat.flatShading) return false;
+  if (mat.emissiveIntensity > 0 && mat.emissive.getHex() !== 0) return false;
+  if (mat.map || mat.bumpMap || mat.roughnessMap || mat.emissiveMap || mat.alphaMap) return false;
+  return true;
+}
+
+function quantizeRoughness(r: number): number {
+  return r < 0.34 ? 0.24 : r < 0.68 ? 0.5 : 0.84;
+}
+
+function quantizeMetalness(m: number): number {
+  return m < 0.22 ? 0.0 : m < 0.62 ? 0.45 : 0.82;
 }
 
 function getMaterialSignature(
@@ -58,7 +76,8 @@ function getMaterialSignature(
 
 function normalizeGeometryForMerge(
   source: THREE.BufferGeometry,
-  matrix: THREE.Matrix4
+  matrix: THREE.Matrix4,
+  bakeColor?: THREE.Color
 ): THREE.BufferGeometry | null {
   const posAttr = source.getAttribute('position');
   if (!posAttr || posAttr.count === 0) return null;
@@ -80,6 +99,19 @@ function normalizeGeometryForMerge(
     if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv') {
       g.deleteAttribute(attrName);
     }
+  }
+  if (bakeColor) {
+    const colors = new Float32Array(pos.count * 3);
+    const cr = bakeColor.r;
+    const cg = bakeColor.g;
+    const cb = bakeColor.b;
+    for (let i = 0; i < pos.count; i++) {
+      const idx = i * 3;
+      colors[idx] = cr;
+      colors[idx + 1] = cg;
+      colors[idx + 2] = cb;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   }
   g.clearGroups();
   return g;
@@ -130,13 +162,38 @@ export function StaticMeshBatcher({
           return;
         }
         relMatrix.multiplyMatrices(invRoot, obj.matrixWorld);
-        const normGeo = normalizeGeometryForMerge(obj.geometry, relMatrix);
+        const useVertexColor = canUseVertexColorBucket(obj.material);
+        const normGeo = normalizeGeometryForMerge(
+          obj.geometry,
+          relMatrix,
+          useVertexColor ? (obj.material as THREE.MeshStandardMaterial).color : undefined
+        );
         if (normGeo) {
-          const key = getMaterialSignature(obj.material, obj.castShadow, obj.receiveShadow);
+          let key: string;
+          let bucketMat: THREE.Material = obj.material;
+          let ownsMat = false;
+          if (useVertexColor) {
+            const std = obj.material as THREE.MeshStandardMaterial;
+            const rTier = quantizeRoughness(std.roughness);
+            const mTier = quantizeMetalness(std.metalness);
+            key = `vc|${rTier}|${mTier}`;
+            if (!buckets.has(key)) {
+              bucketMat = new THREE.MeshStandardMaterial({
+                color: 0xffffff,
+                vertexColors: true,
+                roughness: rTier,
+                metalness: mTier,
+              });
+              ownsMat = true;
+            }
+          } else {
+            key = getMaterialSignature(obj.material, false, false);
+          }
           let bucket = buckets.get(key);
           if (!bucket) {
             bucket = {
-              material: obj.material,
+              material: bucketMat,
+              ownsMaterial: ownsMat,
               castShadow: obj.castShadow,
               receiveShadow: obj.receiveShadow,
               geos: [],
@@ -158,7 +215,9 @@ export function StaticMeshBatcher({
     visit(source);
 
     const createdMeshes: THREE.Mesh[] = [];
+    const ownedMaterials: THREE.Material[] = [];
     for (const bucket of buckets.values()) {
+      if (bucket.ownsMaterial) ownedMaterials.push(bucket.material);
       if (bucket.geos.length === 0) continue;
       if (bucket.geos.length === 1) {
         const mesh = new THREE.Mesh(bucket.geos[0], bucket.material);
@@ -185,6 +244,9 @@ export function StaticMeshBatcher({
         const m = createdMeshes[i];
         target.remove(m);
         m.geometry.dispose();
+      }
+      for (let i = 0; i < ownedMaterials.length; i++) {
+        ownedMaterials[i].dispose();
       }
       for (let i = 0; i < hiddenMeshes.length; i++) {
         hiddenMeshes[i].visible = true;

@@ -25,41 +25,17 @@ interface BaySpec {
 }
 
 const PAD_HEIGHT = 0.1;
-const MIN_Z = -15.8;
-const MAX_Z = -10.8;
-const ROOF_HANGER_TOP_Y = 5.75;
-const CEILING_ESCUTCHEON_Y = 3.5;
+const ROOF_HANGER_TOP_Y = 8.6;
+const CEILING_ESCUTCHEON_Y = 6.0;
 
 const UP_VEC = new THREE.Vector3(0, 1, 0);
 const ELBOW_BEND_MULT = 1.35;
 
 /**
- * Open-Air WET UTILITY PAD (X=13.8..32.2, Z=-15.8..-10.8):
- * Cooling Tower, Chiller, WTP & Fire Tank Farm strictly grouped on the West side,
- * >20 m away from Boiler Room & >32 m away from Trafo/LVMDP inside the dry enclosed building.
+ * Wet utility pads (Cooling Tower, WTP, Fire Pump House) are rendered in CampusSupportFacilities.tsx
+ * strictly from MASTERPLAN.rearFacilities. Kept empty here to prevent duplicate pads.
  */
-const UTILITY_BAYS: BaySpec[] = [
-  {
-    id: 'bay-wet-cool',
-    label: 'ZONA BASAH · COOLING',
-    sublabel: 'COOLING TOWER & CHILLER',
-    minX: 13.8,
-    maxX: 21.8,
-    minZ: MIN_Z,
-    maxZ: MAX_Z,
-    accent: '#059669',
-  },
-  {
-    id: 'bay-wet-wtp',
-    label: 'ZONA BASAH · WTP & HIDRAN',
-    sublabel: 'SAND · CARBON · RO · UV · FIRE 50 m³',
-    minX: 22.2,
-    maxX: 32.2,
-    minZ: MIN_Z,
-    maxZ: MAX_Z,
-    accent: '#0284C7',
-  },
-];
+const UTILITY_BAYS: BaySpec[] = [];
 
 function fillMonoInstanced(
   ref: React.RefObject<THREE.InstancedMesh | null>,
@@ -834,9 +810,9 @@ function IntegratedUtilityEngineeringBuilding({ cutaway }: { cutaway: boolean })
   const roomSigns = useMemo(
     () => [
       {
-        x: 39.0,
-        w: 4.0,
-        tex: getLabelTexture('RUANG BOILER', 'TAHAN API · VENTILASI', {
+        x: 33.5,
+        w: 4.4,
+        tex: getLabelTexture('RUANG BOILER', 'TAHAN API 2 JAM · BARAT', {
           bg: '#7F1D1D',
           fg: '#FFFFFF',
           subFg: '#FECACA',
@@ -848,8 +824,8 @@ function IntegratedUtilityEngineeringBuilding({ cutaway }: { cutaway: boolean })
         }),
       },
       {
-        x: 44.9,
-        w: 4.0,
+        x: 40.0,
+        w: 4.2,
         tex: getLabelTexture('RUANG KOMPRESOR', 'BEBAS DEBU · FILTER F5', {
           bg: '#1E3A8A',
           fg: '#FFFFFF',
@@ -862,8 +838,8 @@ function IntegratedUtilityEngineeringBuilding({ cutaway }: { cutaway: boolean })
         }),
       },
       {
-        x: 50.8,
-        w: 4.8,
+        x: 48.5,
+        w: 5.2,
         tex: getLabelTexture('RUANG TRAFO & LVMDP', '20 kV / 400 V · TERKUNCI', {
           bg: '#422006',
           fg: '#FACC15',
@@ -876,9 +852,9 @@ function IntegratedUtilityEngineeringBuilding({ cutaway }: { cutaway: boolean })
         }),
       },
       {
-        x: 56.3,
-        w: 3.8,
-        tex: getLabelTexture('RUANG GENSET', 'AKUSTIK · 500 kVA', {
+        x: 57.0,
+        w: 4.0,
+        tex: getLabelTexture('RUANG GENSET', 'AKUSTIK · 800 kVA', {
           bg: '#78350F',
           fg: '#FFFFFF',
           subFg: '#FDE68A',
@@ -890,7 +866,7 @@ function IntegratedUtilityEngineeringBuilding({ cutaway }: { cutaway: boolean })
         }),
       },
       {
-        x: 61.0,
+        x: 62.3,
         w: 4.0,
         tex: getLabelTexture('OFFICE MAINTENANCE', 'CMMS & ENGINEERING', {
           bg: '#0C4A6E',
@@ -904,7 +880,7 @@ function IntegratedUtilityEngineeringBuilding({ cutaway }: { cutaway: boolean })
         }),
       },
       {
-        x: 66.7,
+        x: 67.3,
         w: 4.4,
         tex: getLabelTexture('WORKSHOP & SPAREPART', 'BENGKEL TEKNIK', {
           bg: '#1E293B',
@@ -921,17 +897,17 @@ function IntegratedUtilityEngineeringBuilding({ cutaway }: { cutaway: boolean })
     []
   );
 
-  // Fire-rated internal partition wall X coordinates
-  const partitions = [42.2, 47.6, 51.0, 54.0, 58.6, 63.4];
-  const minX = 35.8;
+  // Fire-rated internal partition wall X coordinates (Masterplan v2: X = 30..70, Z = -36..-24)
+  const partitions = [37.0, 43.0, 49.0, 54.0, 60.0, 64.5];
+  const minX = 30.0;
   const maxX = 70.0;
   const width = maxX - minX;
   const cx = (minX + maxX) / 2;
-  const minZ = -16.4;
-  const maxZ = -10.8;
+  const minZ = -36.0;
+  const maxZ = -24.0;
   const depth = maxZ - minZ;
   const cz = (minZ + maxZ) / 2;
-  const wallH = 3.55;
+  const wallH = 3.8;
 
   return (
     <group name="integrated-utility-engineering-building">
@@ -975,53 +951,53 @@ function IntegratedUtilityEngineeringBuilding({ cutaway }: { cutaway: boolean })
             <meshStandardMaterial color="#E2E8F0" roughness={0.55} />
           </mesh>
           {/* Dedicated Exterior Lockable Doors per Room */}
-          {/* Boiler Red Fire-Rated Double Door */}
-          <mesh position={[37.8, 1.24, maxZ - 0.01]}>
+          {/* Boiler Red Fire-Rated Double Door (X: 30..37) */}
+          <mesh position={[32.5, 1.24, maxZ - 0.01]}>
             <boxGeometry args={[1.6, 2.16, 0.06]} />
             <meshStandardMaterial color="#DC2626" roughness={0.42} metalness={0.25} />
           </mesh>
-          {/* Compressor Sealed Dust-Proof Steel Door + Window */}
-          <mesh position={[44.0, 1.24, maxZ - 0.01]}>
+          {/* Compressor Sealed Dust-Proof Steel Door (X: 37..43) */}
+          <mesh position={[39.2, 1.24, maxZ - 0.01]}>
             <boxGeometry args={[1.2, 2.16, 0.06]} />
             <meshStandardMaterial color="#2563EB" roughness={0.42} metalness={0.25} />
           </mesh>
-          {/* Trafo HV Locked Door */}
-          <mesh position={[49.3, 1.24, maxZ - 0.01]}>
+          {/* Trafo HV Locked Door (X: 43..49) */}
+          <mesh position={[46.0, 1.24, maxZ - 0.01]}>
             <boxGeometry args={[1.3, 2.16, 0.06]} />
             <meshStandardMaterial color="#FACC15" roughness={0.4} metalness={0.25} />
           </mesh>
-          {/* LVMDP Switchgear Door */}
-          <mesh position={[52.5, 1.24, maxZ - 0.01]}>
+          {/* LVMDP Switchgear Door (X: 49..54) */}
+          <mesh position={[51.5, 1.24, maxZ - 0.01]}>
             <boxGeometry args={[1.2, 2.16, 0.06]} />
             <meshStandardMaterial color="#334155" roughness={0.42} metalness={0.3} />
           </mesh>
-          {/* Genset Acoustic Double Door */}
-          <mesh position={[56.3, 1.24, maxZ - 0.01]}>
+          {/* Genset Acoustic Double Door (X: 54..60) */}
+          <mesh position={[57.0, 1.24, maxZ - 0.01]}>
             <boxGeometry args={[1.8, 2.16, 0.06]} />
             <meshStandardMaterial color="#D97706" roughness={0.42} metalness={0.25} />
           </mesh>
-          {/* Office Maintenance Personnel Door + Glass Window */}
-          <mesh position={[59.8, 1.18, maxZ - 0.01]}>
+          {/* Office Maintenance Personnel Door + Glass Window (X: 60..64.5) */}
+          <mesh position={[61.0, 1.18, maxZ - 0.01]}>
             <boxGeometry args={[0.92, 2.04, 0.06]} />
             <meshStandardMaterial color="#0284C7" roughness={0.38} metalness={0.2} />
           </mesh>
-          <mesh position={[61.9, 1.65, maxZ]}>
-            <boxGeometry args={[2.1, 1.35, 0.04]} />
+          <mesh position={[63.0, 1.65, maxZ]}>
+            <boxGeometry args={[1.9, 1.35, 0.04]} />
             <meshStandardMaterial color="#0F172A" transparent opacity={0.48} roughness={0.14} metalness={0.45} />
           </mesh>
-          {/* Workshop Openable Roll-Up Service Door */}
-          <mesh position={[66.8, 1.48, maxZ - 0.01]}>
+          {/* Workshop Openable Roll-Up Service Door (X: 64.5..70) */}
+          <mesh position={[67.3, 1.48, maxZ - 0.01]}>
             <boxGeometry args={[3.2, 2.58, 0.08]} />
             <meshStandardMaterial color="#475569" metalness={0.62} roughness={0.38} />
           </mesh>
 
           {/* Ventilation Louvers (Boiler combustion, Compressor F5 dust-filter, Trafo cross-vent, Genset radiator) */}
           {[
-            { x: 40.8, y: 2.35, w: 1.5, h: 0.72, color: '#334155' }, // Boiler combustion intake
-            { x: 46.2, y: 2.2, w: 1.6, h: 0.85, color: '#1E3A8A' }, // Compressor F5 dust-filtered intake
-            { x: 46.2, y: 1.0, w: 1.4, h: 0.52, color: '#1E3A8A' }, // Compressor lower intake
-            { x: 49.3, y: 2.75, w: 1.8, h: 0.6, color: '#1E293B' }, // Trafo upper exhaust
-            { x: 56.3, y: 2.72, w: 2.4, h: 0.72, color: '#1E293B' }, // Genset acoustic radiator discharge
+            { x: 35.2, y: 2.35, w: 1.5, h: 0.72, color: '#334155' }, // Boiler combustion intake
+            { x: 41.4, y: 2.2, w: 1.6, h: 0.85, color: '#1E3A8A' }, // Compressor F5 dust-filtered intake
+            { x: 41.4, y: 1.0, w: 1.4, h: 0.52, color: '#1E3A8A' }, // Compressor lower intake
+            { x: 46.0, y: 2.75, w: 1.8, h: 0.6, color: '#1E293B' }, // Trafo upper exhaust
+            { x: 57.0, y: 2.72, w: 2.4, h: 0.72, color: '#1E293B' }, // Genset acoustic radiator discharge
           ].map((lv, i) => (
             <group key={i} position={[lv.x, lv.y, maxZ + 0.02]}>
               <mesh>
@@ -1039,35 +1015,35 @@ function IntegratedUtilityEngineeringBuilding({ cutaway }: { cutaway: boolean })
             </group>
           ))}
 
-          {/* High-Voltage Warning Sign on Trafo / LVMDP doors */}
-          <mesh position={[49.3, 1.58, maxZ + 0.04]}>
+          {/* High-Voltage Warning Sign on Trafo door */}
+          <mesh position={[46.0, 1.58, maxZ + 0.04]}>
             <planeGeometry args={[1.18, 0.28]} />
             <meshBasicMaterial map={hvWarnTex} />
           </mesh>
 
           {/* Split AC Outdoor Unit for Office Maintenance */}
-          <mesh position={[62.9, 2.35, maxZ + 0.18]}>
+          <mesh position={[63.6, 2.35, maxZ + 0.18]}>
             <boxGeometry args={[0.72, 0.52, 0.28]} />
             <meshStandardMaterial color="#F8FAFC" roughness={0.42} />
           </mesh>
 
           {/* Closed Building Roof Slab (cutaway OFF only) */}
-          <mesh position={[cx, 3.8, cz]}>
+          <mesh position={[cx, 4.02, cz]}>
             <boxGeometry args={[width + 0.5, 0.18, depth + 0.4]} />
             <meshStandardMaterial color="#334155" metalness={0.55} roughness={0.42} />
           </mesh>
-          <mesh position={[cx, 3.7, maxZ + 0.2]}>
+          <mesh position={[cx, 3.92, maxZ + 0.2]}>
             <boxGeometry args={[width + 0.54, 0.09, 0.1]} />
             <meshStandardMaterial color="#F59E0B" roughness={0.38} />
           </mesh>
 
           {/* Boiler & Genset Roof Flue/Exhaust Stacks protruding above closed roof */}
-          <mesh position={[38.2, 4.7, -14.2]}>
-            <cylinderGeometry args={[0.2, 0.22, 1.8, 12]} />
+          <mesh position={[33.5, 4.9, -31.0]}>
+            <cylinderGeometry args={[0.24, 0.26, 2.0, 12]} />
             <meshStandardMaterial color="#475569" metalness={0.78} roughness={0.32} />
           </mesh>
-          <mesh position={[55.6, 4.5, -14.0]}>
-            <cylinderGeometry args={[0.14, 0.16, 1.4, 10]} />
+          <mesh position={[57.0, 4.7, -31.0]}>
+            <cylinderGeometry args={[0.16, 0.18, 1.6, 10]} />
             <meshStandardMaterial color="#64748B" metalness={0.8} roughness={0.3} />
           </mesh>
 
@@ -1117,8 +1093,8 @@ function IntegratedUtilityEngineeringBuilding({ cutaway }: { cutaway: boolean })
         </mesh>
       ))}
 
-      {/* Interior Props: Office Maintenance (X=58.6..63.4) */}
-      <group position={[61.0, 0.16, -13.6]}>
+      {/* Interior Props: Office Maintenance (X=60.0..64.5, Z=-36..-24) */}
+      <group position={[62.2, 0.16, -30.0]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.008, 0]}>
           <planeGeometry args={[4.5, 5.2]} />
           <meshStandardMaterial color="#E0F2FE" roughness={0.5} />
@@ -1145,8 +1121,8 @@ function IntegratedUtilityEngineeringBuilding({ cutaway }: { cutaway: boolean })
         </mesh>
       </group>
 
-      {/* Interior Props: Workshop & Sparepart (X=63.4..70.0) */}
-      <group position={[66.7, 0.16, -13.6]}>
+      {/* Interior Props: Workshop & Sparepart (X=64.5..70.0, Z=-36..-24) */}
+      <group position={[67.2, 0.16, -30.0]}>
         {/* Steel Workbench + Wood Top */}
         <mesh position={[-1.4, 0.46, -1.45]}>
           <boxGeometry args={[2.4, 0.92, 0.82]} />
@@ -1932,23 +1908,23 @@ function EquipmentUnit({ unit }: { unit: UtilityEquipmentDef }) {
 }
 
 const PIPE_RACK_RUNS = [
-  { x: 19.5, startZ: -13.2, pipeY: 4.95, isBuilding: false }, // Refrigeration (CHL-01)
-  { x: 28.0, startZ: -13.0, pipeY: 4.85, isBuilding: false }, // Water RO (TANK-RO)
-  { x: 31.5, startZ: -14.4, pipeY: 4.45, isBuilding: false }, // Fire Main (FPUMP-01)
-  { x: 38.2, startZ: -13.2, pipeY: 5.1, isBuilding: true }, // Steam (BOIL-01)
-  { x: 44.9, startZ: -13.2, pipeY: 5.02, isBuilding: true }, // Compressed Air (CMP-01)
-  { x: 52.5, startZ: -13.8, pipeY: 4.65, isBuilding: true }, // Cable Tray (MDP-01)
+  { x: 27.0, startZ: -29.0, pipeY: 4.85, isBuilding: false }, // Fire Header (Fire Pump House)
+  { x: 33.5, startZ: -29.0, pipeY: 5.55, isBuilding: true }, // Steam Main (BOIL-01)
+  { x: 40.0, startZ: -29.0, pipeY: 5.4, isBuilding: true }, // Compressed Air (CMP-01)
+  { x: 51.5, startZ: -29.5, pipeY: 5.05, isBuilding: true }, // Cable Tray (MDP-01)
+  { x: 58.0, startZ: -28.0, pipeY: 5.2, isBuilding: false }, // Glycol Refrigeration (CHL-01 / Cooling Tower)
+  { x: 64.0, startZ: -26.0, pipeY: 5.3, isBuilding: false }, // RO Water Main (WTP)
 ] as const;
 
 /**
- * Full-span industrial galvanized steel overhead pipe rack supporting all 6 exterior utility runs
- * from the Utility Building / Wet Utility Pad (Z=-13.0..-14.4) continuously across the North
- * Logistics Road (Z=-10.3..-3.7, 4.20 m clear headroom) into the Production North Wall (Z=0.0).
+ * Masterplan v2 Full-Span Overhead Galvanized Steel Pipe Rack supporting all 6 exterior utility runs
+ * from the Utility Building / Rear Utility Pads (Z=-26..-29.5) continuously across the 8 m North
+ * Service & Fire-Access Road (Z=-12.4..-3.6, 4.50 m clear truck headroom!) into Production North Wall (Z=0.0).
  */
 function NorthUtilityPipeBridge({ cutaway }: { cutaway: boolean }) {
   const clearanceTex = useMemo(
     () =>
-      getLabelTexture('MAX 4.2 M', 'TINGGI BEBAS TRUK', {
+      getLabelTexture('MAX 4.5 M', 'TINGGI BEBAS TRUK', {
         bg: '#FACC15',
         fg: '#0F172A',
         subFg: '#991B1B',
@@ -1964,29 +1940,29 @@ function NorthUtilityPipeBridge({ cutaway }: { cutaway: boolean }) {
 
   return (
     <group name="north-utility-pipe-bridge">
-      {/* Main east-west dual-chord pipe-rack bridge spine (Z=-10.3 & Z=-3.7, X=18.2..53.8) */}
-      {[-10.3, -3.7].map((bz, idx) => (
+      {/* Main east-west dual-chord pipe-rack bridge spine (Z=-12.4 & Z=-3.6, X=25.5..65.5) */}
+      {[-12.4, -3.6].map((bz, idx) => (
         <group key={idx}>
-          {/* Lower chord I-beam (4.20 m clear headroom below) */}
-          <mesh position={[36.0, 4.28, bz]}>
-            <boxGeometry args={[36.0, 0.16, 0.16]} />
+          {/* Lower chord I-beam (4.50 m clear headroom below) */}
+          <mesh position={[45.5, 4.58, bz]}>
+            <boxGeometry args={[40.4, 0.16, 0.16]} />
             <meshStandardMaterial color="#64748B" metalness={0.78} roughness={0.32} />
           </mesh>
           {/* Upper tie chord */}
-          <mesh position={[36.0, 5.22, bz]}>
-            <boxGeometry args={[36.0, 0.12, 0.12]} />
+          <mesh position={[45.5, 5.65, bz]}>
+            <boxGeometry args={[40.4, 0.12, 0.12]} />
             <meshStandardMaterial color="#64748B" metalness={0.78} roughness={0.32} />
           </mesh>
         </group>
       ))}
 
-      {/* Clear headroom warning placards facing approaching trucks */}
-      <mesh position={[18.18, 4.74, -8.55]} rotation={[0, -Math.PI / 2, 0]}>
-        <planeGeometry args={[1.6, 0.5]} />
+      {/* Clear headroom warning placards facing approaching Eastbound & Westbound trucks */}
+      <mesh position={[25.25, 5.1, -9.8]} rotation={[0, -Math.PI / 2, 0]}>
+        <planeGeometry args={[1.8, 0.56]} />
         <meshBasicMaterial map={clearanceTex} />
       </mesh>
-      <mesh position={[53.82, 4.74, -5.45]} rotation={[0, Math.PI / 2, 0]}>
-        <planeGeometry args={[1.6, 0.5]} />
+      <mesh position={[65.75, 5.1, -6.2]} rotation={[0, Math.PI / 2, 0]}>
+        <planeGeometry args={[1.8, 0.56]} />
         <meshBasicMaterial map={clearanceTex} />
       </mesh>
 
@@ -1996,56 +1972,57 @@ function NorthUtilityPipeBridge({ cutaway }: { cutaway: boolean }) {
         const spanLen = -run.startZ;
         const midZ = run.startZ * 0.5;
         const sleeperZs: number[] = [];
-        for (let z = run.startZ + 0.5; z <= -0.35; z += 1.8) {
+        for (let z = run.startZ + 0.8; z <= -0.4; z += 2.2) {
           sleeperZs.push(Number(z.toFixed(2)));
         }
-        const hangerH = Math.max(0.12, railY - 4.28);
-        const hangerMidY = 4.28 + hangerH * 0.5;
+        const hangerH = Math.max(0.12, railY - 4.58);
+        const hangerMidY = 4.58 + hangerH * 0.5;
 
         return (
           <group key={run.x} position={[run.x, 0, 0]}>
-            {/* Twin portal H-frame columns at Z=-10.3 and Z=-3.7 (inner road span remains Z=-10.11..-3.89) */}
-            {[-10.3, -3.7].map((bz, bIdx) => (
+            {/* Twin portal H-frame columns flanking North Service Road (Z=-12.4 and Z=-3.6) */}
+            {[-12.4, -3.6].map((bz, bIdx) => (
               <group key={bIdx} position={[0, 0, bz]}>
                 {[-0.34, 0.34].map((xOff, lIdx) => (
                   <group key={lIdx} position={[xOff, 0, 0]}>
-                    {/* Concrete pedestal (<=0.38 m deep so zero intrusion into road lanes) */}
                     <mesh position={[0, 0.12, 0]}>
                       <boxGeometry args={[0.3, 0.24, 0.38]} />
                       <meshStandardMaterial color="#CBD5E1" roughness={0.8} />
                     </mesh>
-                    {/* Main galvanized H-column leg */}
-                    <mesh position={[0, 2.73, 0]}>
-                      <boxGeometry args={[0.14, 4.98, 0.14]} />
+                    <mesh position={[0, 2.95, 0]}>
+                      <boxGeometry args={[0.14, 5.42, 0.14]} />
                       <meshStandardMaterial color="#475569" metalness={0.75} roughness={0.34} />
                     </mesh>
-                    {/* Yellow safety bumper sleeve near road level */}
                     <mesh position={[0, 0.66, 0]}>
                       <boxGeometry args={[0.165, 0.78, 0.165]} />
                       <meshStandardMaterial color="#FACC15" roughness={0.38} metalness={0.18} />
                     </mesh>
                   </group>
                 ))}
-                {/* Cross-tie beams linking twin legs at lower & upper chords */}
-                <mesh position={[0, 4.28, 0]}>
+                <mesh position={[0, 4.58, 0]}>
                   <boxGeometry args={[0.84, 0.14, 0.14]} />
                   <meshStandardMaterial color="#475569" metalness={0.75} roughness={0.34} />
                 </mesh>
-                <mesh position={[0, 5.22, 0]}>
+                <mesh position={[0, 5.65, 0]}>
                   <boxGeometry args={[0.84, 0.12, 0.12]} />
                   <meshStandardMaterial color="#475569" metalness={0.75} roughness={0.34} />
                 </mesh>
-                {/* 45-degree knee braces stiffening portal corners */}
-                <mesh position={[-0.22, 4.02, 0]} rotation={[0, 0, -Math.PI / 4]}>
-                  <boxGeometry args={[0.07, 0.56, 0.08]} />
-                  <meshStandardMaterial color="#64748B" metalness={0.75} roughness={0.34} />
-                </mesh>
-                <mesh position={[0.22, 4.02, 0]} rotation={[0, 0, Math.PI / 4]}>
-                  <boxGeometry args={[0.07, 0.56, 0.08]} />
-                  <meshStandardMaterial color="#64748B" metalness={0.75} roughness={0.34} />
-                </mesh>
               </group>
             ))}
+
+            {/* Intermediate pipe-rack trestle frame between Utility Building & Service Road (Z = -19.0) */}
+            <group position={[0, 0, -19.0]}>
+              {[-0.34, 0.34].map((xOff, pIdx) => (
+                <mesh key={pIdx} position={[xOff, railY * 0.5, 0]}>
+                  <boxGeometry args={[0.1, railY, 0.1]} />
+                  <meshStandardMaterial color="#475569" metalness={0.76} roughness={0.34} />
+                </mesh>
+              ))}
+              <mesh position={[0, railY - 0.04, 0]}>
+                <boxGeometry args={[0.82, 0.1, 0.1]} />
+                <meshStandardMaterial color="#64748B" metalness={0.78} roughness={0.32} />
+              </mesh>
+            </group>
 
             {/* Continuous twin longitudinal steel C-channel rails from utility origin -> Production North Wall (Z=0.0) */}
             {[-0.34, 0.34].map((xOff, rIdx) => (
@@ -2055,14 +2032,13 @@ function NorthUtilityPipeBridge({ cutaway }: { cutaway: boolean }) {
               </mesh>
             ))}
 
-            {/* Cross-beam pipe sleepers & central U-bolt saddle blocks every ~1.8 m */}
+            {/* Cross-beam pipe sleepers & central saddle blocks */}
             {sleeperZs.map((sz) => (
               <group key={sz} position={[0, 0, sz]}>
                 <mesh position={[0, railY - 0.02, 0]}>
                   <boxGeometry args={[0.8, 0.08, 0.08]} />
                   <meshStandardMaterial color="#475569" metalness={0.76} roughness={0.34} />
                 </mesh>
-                {/* Pipe saddle cushion / clamp block directly under pipe centerline */}
                 <mesh position={[0, run.pipeY - 0.06, 0]}>
                   <boxGeometry args={[0.22, 0.08, 0.14]} />
                   <meshStandardMaterial color="#334155" metalness={0.72} roughness={0.36} />
@@ -2070,8 +2046,8 @@ function NorthUtilityPipeBridge({ cutaway }: { cutaway: boolean }) {
               </group>
             ))}
 
-            {/* Vertical truss hanger struts linking Y=4.28 chord to runway rails at Z=-10.3, -7.0, -3.7 */}
-            {[-10.3, -7.0, -3.7].map((hz) => (
+            {/* Vertical truss hanger struts linking Y=4.58 chord to runway rails */}
+            {[-12.4, -8.0, -3.6].map((hz) => (
               <group key={hz} position={[0, 0, hz]}>
                 {[-0.34, 0.34].map((xOff, hIdx) => (
                   <mesh key={hIdx} position={[xOff, hangerMidY, 0]}>
@@ -2085,34 +2061,22 @@ function NorthUtilityPipeBridge({ cutaway }: { cutaway: boolean }) {
             {/* Utility-side riser stanchion / roof-penetration collar */}
             {run.isBuilding ? (
               <group>
-                {/* Front utility-wall stanchion posts anchored cleanly down to foundation slab (Z=-11.0) */}
                 {[-0.34, 0.34].map((xOff, pIdx) => (
-                  <mesh key={pIdx} position={[xOff, railY * 0.5, -11.0]}>
+                  <mesh key={pIdx} position={[xOff, railY * 0.5, -24.1]}>
                     <boxGeometry args={[0.09, railY, 0.09]} />
                     <meshStandardMaterial color="#475569" metalness={0.76} roughness={0.34} />
                   </mesh>
                 ))}
-                {/* Steel roof-penetration flange collar (visible when utility building roof is closed) */}
                 {!cutaway && (
                   <group userData={{ dynamic: true }}>
-                    <mesh position={[0, 3.9, run.startZ]}>
+                    <mesh position={[0, 4.1, run.startZ]}>
                       <boxGeometry args={[0.62, 0.14, 0.62]} />
                       <meshStandardMaterial color="#334155" metalness={0.72} roughness={0.36} />
                     </mesh>
-                    {[-0.34, 0.34].map((xOff, pIdx) => (
-                      <mesh
-                        key={pIdx}
-                        position={[xOff, 3.85 + (railY - 3.85) * 0.5, run.startZ]}
-                      >
-                        <boxGeometry args={[0.09, Math.max(0.2, railY - 3.85), 0.09]} />
-                        <meshStandardMaterial color="#475569" metalness={0.76} roughness={0.34} />
-                      </mesh>
-                    ))}
                   </group>
                 )}
               </group>
             ) : (
-              /* Open-air wet-pad riser guide stanchion anchored down to concrete pad (Y=0.1) */
               <group position={[0, 0, run.startZ + 0.35]}>
                 {[-0.34, 0.34].map((xOff, pIdx) => (
                   <mesh key={pIdx} position={[xOff, 0.1 + (railY - 0.1) * 0.5, 0]}>

@@ -1,829 +1,618 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { MASTERPLAN } from '../../config/masterplan';
 import { useBakeryStore } from '../../store';
 import { StaticMeshBatcher } from '../StaticMeshBatcher';
-import { getBrushedMetalPbr } from '../pbrTextures';
-import {
-  getAirCurtainStreakTexture,
-  getLabelTexture,
-  getMonitorDashboardTexture,
-} from './sceneTextures';
+import { AmenityFloor2 } from './AmenityFloor2';
+import { getLabelTexture } from './sceneTextures';
 
-const BOTTLE_SPECS: { x: number; color: string; cap: string; h: number }[] = [
-  { x: -1.0, color: '#92400E', cap: '#1E293B', h: 0.22 },
-  { x: -0.72, color: '#BAE6FD', cap: '#0284C7', h: 0.24 },
-  { x: -0.44, color: '#FEF3C7', cap: '#D97706', h: 0.2 },
-  { x: -0.16, color: '#DBEAFE', cap: '#2563EB', h: 0.25 },
-  { x: 0.14, color: '#92400E', cap: '#1E293B', h: 0.21 },
-  { x: 0.42, color: '#DCFCE7', cap: '#16A34A', h: 0.23 },
-  { x: 0.7, color: '#BAE6FD', cap: '#0284C7', h: 0.19 },
-  { x: 0.98, color: '#F1F5F9', cap: '#EF4444', h: 0.22 },
-];
-
-/** Instanced sample bottles on QC Lab wall shelf (24 meshes -> 3 draw calls) */
-function InstancedSampleBottles() {
-  const bodyRef = useRef<THREE.InstancedMesh>(null);
-  const labelRef = useRef<THREE.InstancedMesh>(null);
-  const capRef = useRef<THREE.InstancedMesh>(null);
-
-  useEffect(() => {
-    const dummy = new THREE.Object3D();
-    const color = new THREE.Color();
-
-    BOTTLE_SPECS.forEach((b, i) => {
-      const cy = 0.02 + b.h / 2;
-
-      dummy.position.set(b.x, cy, 0);
-      dummy.scale.set(1, b.h, 1);
-      dummy.updateMatrix();
-      bodyRef.current?.setMatrixAt(i, dummy.matrix);
-      bodyRef.current?.setColorAt(i, color.set(b.color));
-
-      dummy.position.set(b.x, cy, 0);
-      dummy.scale.set(1, b.h * 0.45, 1);
-      dummy.updateMatrix();
-      labelRef.current?.setMatrixAt(i, dummy.matrix);
-
-      dummy.position.set(b.x, 0.02 + b.h + 0.02, 0);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      capRef.current?.setMatrixAt(i, dummy.matrix);
-      capRef.current?.setColorAt(i, color.set(b.cap));
-    });
-
-    for (const ref of [bodyRef, labelRef, capRef]) {
-      if (ref.current) {
-        ref.current.instanceMatrix.needsUpdate = true;
-        ref.current.computeBoundingSphere();
-        if (ref.current.instanceColor) ref.current.instanceColor.needsUpdate = true;
-      }
-    }
-  }, []);
+/** Floor 1: Men's & Women's Locker Rooms + Toilets (dual-corridor step-over design) */
+function LockerAndToiletWing({
+  x0,
+  width,
+  accentColor,
+}: {
+  x0: number;
+  width: number;
+  accentColor: string;
+}) {
+  const toiletStart = x0 + width - 6.0;
+  const lockerCount = Math.floor((width - 7.5) / 1.4);
 
   return (
     <group>
-      <instancedMesh ref={bodyRef} args={[undefined, undefined, BOTTLE_SPECS.length]} frustumCulled={false}>
-        <cylinderGeometry args={[0.045, 0.045, 1, 8]} />
-        <meshStandardMaterial roughness={0.3} metalness={0.08} />
-      </instancedMesh>
-      <instancedMesh ref={labelRef} args={[undefined, undefined, BOTTLE_SPECS.length]} frustumCulled={false}>
-        <cylinderGeometry args={[0.047, 0.047, 1, 8]} />
-        <meshStandardMaterial color="#FFFFFF" roughness={0.6} />
-      </instancedMesh>
-      <instancedMesh ref={capRef} args={[undefined, undefined, BOTTLE_SPECS.length]} frustumCulled={false}>
-        <cylinderGeometry args={[0.032, 0.032, 0.04, 8]} />
-        <meshStandardMaterial roughness={0.45} />
-      </instancedMesh>
-    </group>
-  );
-}
-
-/** QC Lab & Mikro interior (X: 29.0..39.0, Z: 36.2..41.0, corridor door at X=34.0, Z=41.2) */
-function QcLabRoom() {
-  const qcMonitorTex = useMemo(() => getMonitorDashboardTexture('qc'), []);
-  const brushedMetal = useMemo(() => getBrushedMetalPbr(3, 1), []);
-  const incubatorReadoutTex = useMemo(
-    () =>
-      getLabelTexture('37.0 °C', 'INCUBATOR', {
-        bg: '#0F172A',
-        fg: '#22C55E',
-        subFg: '#94A3B8',
-        width: 160,
-        height: 72,
-        fontSize: 28,
-        subFontSize: 13,
-        radius: 6,
-      }),
-    []
-  );
-
-  return (
-    <group name="room-qc-lab">
-      {/* Main Stainless Steel Lab Bench along North Wall (Z = 36.65, X = 31.2..36.8) */}
-      <group position={[34.0, 0, 36.65]}>
-        <mesh position={[0, 0.42, 0]} receiveShadow>
-          <boxGeometry args={[5.5, 0.84, 0.76]} />
-          <meshStandardMaterial color="#E2E8F0" roughness={0.45} metalness={0.22} />
-        </mesh>
-        {[-2.0, -0.66, 0.66, 2.0].map((dx) => (
-          <mesh key={dx} position={[dx, 0.44, 0.385]}>
-            <boxGeometry args={[1.18, 0.68, 0.02]} />
-            <meshStandardMaterial color="#F8FAFC" roughness={0.4} metalness={0.18} />
-          </mesh>
-        ))}
-        <mesh position={[0, 0.87, 0.02]} receiveShadow>
-          <boxGeometry args={[5.6, 0.06, 0.82]} />
-          <meshStandardMaterial
-            color="#CBD5E1"
-            metalness={0.84}
-            roughness={0.28}
-            bumpMap={brushedMetal.bumpMap}
-            bumpScale={0.022}
-            roughnessMap={brushedMetal.roughnessMap}
-          />
-        </mesh>
-        <mesh position={[0, 0.99, -0.37]}>
-          <boxGeometry args={[5.6, 0.18, 0.04]} />
-          <meshStandardMaterial
-            color="#CBD5E1"
-            metalness={0.84}
-            roughness={0.28}
-            bumpMap={brushedMetal.bumpMap}
-            bumpScale={0.022}
-            roughnessMap={brushedMetal.roughnessMap}
-          />
-        </mesh>
-        <mesh position={[-2.2, 0.905, 0]}>
-          <boxGeometry args={[0.66, 0.02, 0.48]} />
-          <meshStandardMaterial color="#64748B" metalness={0.85} roughness={0.25} />
-        </mesh>
-        <mesh position={[-2.2, 1.08, -0.24]}>
-          <cylinderGeometry args={[0.022, 0.022, 0.34, 8]} />
-          <meshStandardMaterial color="#CBD5E1" metalness={0.9} roughness={0.2} />
-        </mesh>
-
-        {/* Analytical Balance with glass draft shield */}
-        <group position={[-1.08, 0.9, 0.04]}>
-          <mesh position={[0, 0.045, 0]}>
-            <boxGeometry args={[0.32, 0.09, 0.34]} />
-            <meshStandardMaterial color="#F8FAFC" roughness={0.35} />
-          </mesh>
-          <mesh position={[0, 0.105, -0.02]}>
-            <cylinderGeometry args={[0.075, 0.075, 0.015, 10]} />
-            <meshStandardMaterial color="#94A3B8" metalness={0.88} roughness={0.2} />
-          </mesh>
-          <mesh position={[0, 0.22, -0.02]}>
-            <boxGeometry args={[0.26, 0.26, 0.26]} />
-            <meshStandardMaterial
-              color="#BAE6FD"
-              transparent
-              opacity={0.28}
-              roughness={0.12}
-              metalness={0.15}
-              depthWrite={false}
-            />
-          </mesh>
-          <mesh position={[0, 0.06, 0.172]}>
-            <planeGeometry args={[0.16, 0.05]} />
-            <meshBasicMaterial color="#38BDF8" />
-          </mesh>
-        </group>
-
-        {/* Compact Binocular Microscope */}
-        <group position={[0.24, 0.9, 0.04]}>
-          <mesh position={[0, 0.025, 0]}>
-            <boxGeometry args={[0.22, 0.05, 0.28]} />
-            <meshStandardMaterial color="#F8FAFC" roughness={0.38} />
-          </mesh>
-          <mesh position={[0, 0.19, -0.09]} rotation={[0.15, 0, 0]}>
-            <boxGeometry args={[0.07, 0.32, 0.07]} />
-            <meshStandardMaterial color="#E2E8F0" roughness={0.35} />
-          </mesh>
-          <mesh position={[0, 0.14, 0.02]}>
-            <boxGeometry args={[0.16, 0.02, 0.16]} />
-            <meshStandardMaterial color="#1E293B" roughness={0.5} />
-          </mesh>
-          <mesh position={[0, 0.26, 0.02]}>
-            <cylinderGeometry args={[0.04, 0.04, 0.09, 8]} />
-            <meshStandardMaterial color="#334155" metalness={0.7} roughness={0.3} />
-          </mesh>
-          <mesh position={[-0.03, 0.36, 0.06]} rotation={[0.55, 0, 0]}>
-            <cylinderGeometry args={[0.016, 0.016, 0.14, 8]} />
-            <meshStandardMaterial color="#0F172A" roughness={0.4} />
-          </mesh>
-          <mesh position={[0.03, 0.36, 0.06]} rotation={[0.55, 0, 0]}>
-            <cylinderGeometry args={[0.016, 0.016, 0.14, 8]} />
-            <meshStandardMaterial color="#0F172A" roughness={0.4} />
-          </mesh>
-        </group>
-
-        {/* QC Computer Monitor & Keyboard */}
-        <group position={[1.72, 0.9, -0.08]}>
-          <mesh position={[0, 0.02, 0]}>
-            <boxGeometry args={[0.24, 0.025, 0.18]} />
-            <meshStandardMaterial color="#334155" roughness={0.5} />
-          </mesh>
-          <mesh position={[0, 0.18, -0.03]}>
-            <boxGeometry args={[0.05, 0.3, 0.04]} />
-            <meshStandardMaterial color="#334155" roughness={0.5} />
-          </mesh>
-          <mesh position={[0, 0.32, 0]}>
-            <boxGeometry args={[0.62, 0.38, 0.04]} />
-            <meshStandardMaterial color="#1E293B" roughness={0.4} />
-          </mesh>
-          <mesh position={[0, 0.32, 0.024]}>
-            <planeGeometry args={[0.56, 0.33]} />
-            <meshStandardMaterial
-              map={qcMonitorTex}
-              emissive="#38BDF8"
-              emissiveMap={qcMonitorTex}
-              emissiveIntensity={1.7}
-              toneMapped={false}
-              roughness={0.2}
-            />
-          </mesh>
-          <mesh position={[0, 0.015, 0.22]}>
-            <boxGeometry args={[0.42, 0.02, 0.14]} />
-            <meshStandardMaterial color="#334155" roughness={0.6} />
-          </mesh>
-        </group>
-      </group>
-
-      {/* Wall Shelf with Instanced Sample Bottles on solid East wall (X=38.96, clear of glass windows) */}
-      <group position={[38.96, 1.52, 39.15]} rotation={[0, -Math.PI / 2, 0]}>
-        <mesh>
-          <boxGeometry args={[2.45, 0.04, 0.28]} />
-          <meshStandardMaterial color="#CBD5E1" metalness={0.75} roughness={0.3} />
-        </mesh>
-        <InstancedSampleBottles />
-      </group>
-
-      {/* Stainless Microbiology Incubator Cabinet (NE corner of QC Lab: X=38.4, Z=37.0) */}
-      <group position={[38.4, 0, 37.0]}>
-        <mesh position={[0, 0.95, 0]} receiveShadow>
-          <boxGeometry args={[0.9, 1.9, 0.82]} />
-          <meshStandardMaterial
-            color="#CBD5E1"
-            metalness={0.8}
-            roughness={0.3}
-            bumpMap={brushedMetal.bumpMap}
-            bumpScale={0.022}
-            roughnessMap={brushedMetal.roughnessMap}
-          />
-        </mesh>
-        <mesh position={[0, 1.02, 0.415]}>
-          <boxGeometry args={[0.66, 1.15, 0.03]} />
-          <meshStandardMaterial color="#0F172A" roughness={0.18} metalness={0.35} />
-        </mesh>
-        <mesh position={[0, 1.02, 0.432]}>
-          <planeGeometry args={[0.56, 1.02]} />
-          <meshStandardMaterial
-            color="#BAE6FD"
-            emissive="#38BDF8"
-            emissiveIntensity={0.25}
-            roughness={0.15}
-          />
-        </mesh>
-        <mesh position={[0, 1.72, 0.418]}>
-          <planeGeometry args={[0.42, 0.18]} />
-          <meshBasicMaterial map={incubatorReadoutTex} />
-        </mesh>
-      </group>
-
-      {/* Compact Central Sample Prep Island at Z=38.9 (1.87m clear of corridor door at X=34.0, Z=41.2) */}
-      <group position={[34.0, 0, 38.9]}>
-        <mesh position={[0, 0.86, 0]} receiveShadow>
-          <boxGeometry args={[2.4, 0.06, 0.86]} />
-          <meshStandardMaterial color="#CBD5E1" metalness={0.82} roughness={0.26} />
-        </mesh>
-        {[
-          [-1.08, -0.34],
-          [1.08, -0.34],
-          [-1.08, 0.34],
-          [1.08, 0.34],
-        ].map(([lx, lz], i) => (
-          <mesh key={i} position={[lx, 0.42, lz]}>
-            <boxGeometry args={[0.06, 0.84, 0.06]} />
-            <meshStandardMaterial color="#94A3B8" metalness={0.8} roughness={0.3} />
-          </mesh>
-        ))}
-        <mesh position={[-0.45, 0.91, 0]}>
-          <boxGeometry args={[0.5, 0.04, 0.34]} />
-          <meshStandardMaterial color="#38BDF8" roughness={0.4} />
-        </mesh>
-        <mesh position={[0.42, 0.91, 0.04]}>
-          <boxGeometry args={[0.42, 0.04, 0.3]} />
-          <meshStandardMaterial color="#F8FAFC" roughness={0.4} />
-        </mesh>
-      </group>
-    </group>
-  );
-}
-
-/** Supervisor Office interior (X: 44.8..51.8, Z: 36.2..41.0, single corridor door at X=48.3, Z=41.2) */
-function SupervisorOfficeRoom() {
-  const spvMonitorTex = useMemo(() => getMonitorDashboardTexture('spv'), []);
-  const whiteboardTex = useMemo(
-    () =>
-      getLabelTexture('TIER MEETING · SHIFT 1', 'OEE TARGET ≥ 85%  |  CCP ZERO DEV', {
-        bg: '#FFFFFF',
-        fg: '#0F172A',
-        subFg: '#0369A1',
-        border: '#94A3B8',
-        width: 512,
-        height: 224,
-        fontSize: 30,
-        subFontSize: 20,
-        radius: 8,
-      }),
-    []
-  );
-
-  return (
-    <group name="room-supervisor-office">
-      {/* L-Shaped Supervisor Desk + Dual Monitors + Swivel Chair cleanly inside Z=37.2..39.6 */}
-      <group position={[48.0, 0, 37.65]}>
-        <mesh position={[0, 0.76, 0]} receiveShadow>
-          <boxGeometry args={[2.2, 0.06, 0.84]} />
-          <meshStandardMaterial color="#D6B28D" roughness={0.55} />
-        </mesh>
-        <mesh position={[0.78, 0.76, 0.88]} receiveShadow>
-          <boxGeometry args={[0.64, 0.06, 0.96]} />
-          <meshStandardMaterial color="#D6B28D" roughness={0.55} />
-        </mesh>
-        <mesh position={[-1.02, 0.38, 0]}>
-          <boxGeometry args={[0.08, 0.74, 0.74]} />
-          <meshStandardMaterial color="#334155" metalness={0.5} roughness={0.45} />
-        </mesh>
-        <mesh position={[1.02, 0.38, 0.45]}>
-          <boxGeometry args={[0.08, 0.74, 1.72]} />
-          <meshStandardMaterial color="#334155" metalness={0.5} roughness={0.45} />
-        </mesh>
-        <mesh position={[-0.7, 0.36, 0.02]}>
-          <boxGeometry args={[0.5, 0.68, 0.62]} />
-          <meshStandardMaterial color="#475569" roughness={0.5} />
-        </mesh>
-
-        {/* Dual Angled Glowing MES Monitors */}
-        {[-0.36, 0.36].map((mx, idx) => (
-          <group
-            key={idx}
-            position={[mx, 0.79, -0.16]}
-            rotation={[0, idx === 0 ? 0.14 : -0.14, 0]}
-          >
-            <mesh position={[0, 0.015, 0]}>
-              <boxGeometry args={[0.2, 0.02, 0.16]} />
-              <meshStandardMaterial color="#1E293B" roughness={0.5} />
+      {/* Locker banks */}
+      {Array.from({ length: lockerCount }).map((_, idx) => {
+        const lx = x0 + 1.2 + idx * 1.35;
+        return (
+          <group key={idx} position={[lx, 0, 52.6]}>
+            <mesh position={[0, 0.95, 0]}>
+              <boxGeometry args={[0.9, 1.9, 0.55]} />
+              <meshStandardMaterial color={accentColor} roughness={0.45} metalness={0.25} />
             </mesh>
-            <mesh position={[0, 0.16, -0.02]}>
-              <boxGeometry args={[0.045, 0.28, 0.035]} />
-              <meshStandardMaterial color="#1E293B" roughness={0.5} />
-            </mesh>
-            <mesh position={[0, 0.3, 0]}>
-              <boxGeometry args={[0.62, 0.36, 0.035]} />
-              <meshStandardMaterial color="#0F172A" roughness={0.4} />
-            </mesh>
-            <mesh position={[0, 0.3, 0.022]}>
-              <planeGeometry args={[0.57, 0.31]} />
-              <meshStandardMaterial
-                map={spvMonitorTex}
-                emissive="#38BDF8"
-                emissiveMap={spvMonitorTex}
-                emissiveIntensity={1.7}
-                toneMapped={false}
-                roughness={0.2}
-              />
+            <mesh position={[0, 0.95, 2.8]}>
+              <boxGeometry args={[0.9, 1.9, 0.55]} />
+              <meshStandardMaterial color="#CBD5E1" roughness={0.45} metalness={0.25} />
             </mesh>
           </group>
-        ))}
-
-        {/* Ergonomic Swivel Office Chair (Z = 38.55, clear of door at Z = 41.2) */}
-        <group position={[0, 0, 0.9]}>
-          <mesh position={[0, 0.06, 0]}>
-            <cylinderGeometry args={[0.29, 0.31, 0.06, 5]} />
-            <meshStandardMaterial color="#1E293B" roughness={0.55} />
+        );
+      })}
+      {/* Step-over hygiene bench separating dirty shoes vs clean boots */}
+      <mesh position={[x0 + (width - 6.5) / 2, 0.24, 54.0]}>
+        <boxGeometry args={[width - 8.0, 0.46, 0.45]} />
+        <meshStandardMaterial color="#D97706" roughness={0.55} />
+      </mesh>
+      {/* Toilet Cubicles (never opening directly into production!) */}
+      {[0, 1, 2].map((i) => (
+        <group key={`wc-${i}`} position={[toiletStart + 1.0 + i * 1.65, 0, 52.3]}>
+          <mesh position={[0, 1.0, -0.7]}>
+            <boxGeometry args={[1.55, 2.0, 0.08]} />
+            <meshStandardMaterial color="#E2E8F0" roughness={0.5} />
           </mesh>
-          <mesh position={[0, 0.26, 0]}>
-            <cylinderGeometry args={[0.035, 0.035, 0.38, 8]} />
-            <meshStandardMaterial color="#475569" metalness={0.7} roughness={0.3} />
+          <mesh position={[-0.76, 1.0, 0]}>
+            <boxGeometry args={[0.08, 2.0, 1.5]} />
+            <meshStandardMaterial color="#CBD5E1" roughness={0.5} />
           </mesh>
-          <mesh position={[0, 0.46, 0]}>
-            <boxGeometry args={[0.5, 0.08, 0.48]} />
-            <meshStandardMaterial color="#1E3A8A" roughness={0.75} />
-          </mesh>
-          <mesh position={[0, 0.78, 0.21]} rotation={[0.1, 0, 0]}>
-            <boxGeometry args={[0.46, 0.56, 0.07]} />
-            <meshStandardMaterial color="#1E3A8A" roughness={0.75} />
+          {/* Ceramic toilet */}
+          <mesh position={[0, 0.28, -0.25]}>
+            <boxGeometry args={[0.42, 0.44, 0.58]} />
+            <meshStandardMaterial color="#FFFFFF" roughness={0.22} />
           </mesh>
         </group>
-      </group>
-
-      {/* Wall-Mounted Whiteboard on solid East wall X=51.85 (zero doors to Kantin) */}
-      <group position={[51.85, 1.48, 38.6]} rotation={[0, -Math.PI / 2, 0]}>
-        <mesh>
-          <boxGeometry args={[2.4, 1.05, 0.05]} />
-          <meshStandardMaterial color="#CBD5E1" metalness={0.6} roughness={0.35} />
-        </mesh>
-        <mesh position={[0, 0, 0.03]}>
-          <planeGeometry args={[2.28, 0.94]} />
-          <meshBasicMaterial map={whiteboardTex} />
-        </mesh>
-        <mesh position={[0, -0.54, 0.06]}>
-          <boxGeometry args={[1.35, 0.04, 0.09]} />
-          <meshStandardMaterial color="#94A3B8" metalness={0.7} roughness={0.3} />
-        </mesh>
-      </group>
-
-      {/* Steel Filing Cabinet along West wall (clear of P3K at Z=36.8) */}
-      <mesh position={[45.32, 0.68, 38.6]} receiveShadow>
-        <boxGeometry args={[0.54, 1.36, 0.62]} />
-        <meshStandardMaterial color="#94A3B8" metalness={0.5} roughness={0.42} />
+      ))}
+      {/* Washbasin vanity counter */}
+      <mesh position={[toiletStart + 2.8, 0.78, 56.1]}>
+        <boxGeometry args={[4.4, 0.12, 0.6]} />
+        <meshStandardMaterial color="#F8FAFC" roughness={0.25} />
       </mesh>
     </group>
   );
 }
 
-/** Loker Kotor interior (X: 8.2..12.4, Z: 36.2..41.0) with instanced sloped-top lockers */
-function LockerRoom() {
-  const bodyRef = useRef<THREE.InstancedMesh>(null);
-  const doorRef = useRef<THREE.InstancedMesh>(null);
-  const topRef = useRef<THREE.InstancedMesh>(null);
-
-  const westZs = useMemo(() => [36.8, 37.65, 38.5, 39.35, 40.2], []);
-  const northXs = useMemo(() => [9.5, 10.32, 11.14, 11.96], []);
-  const brushedMetal = useMemo(() => getBrushedMetalPbr(1, 2), []);
-
-  useEffect(() => {
-    const dummy = new THREE.Object3D();
-    const color = new THREE.Color();
-    let idx = 0;
-
-    // 5 West wall sloped-top blue lockers (Z = 36.4..40.6, strictly inside Z = 36.2..41.0)
-    westZs.forEach((lz, i) => {
-      dummy.position.set(8.5, 0.92, lz);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(0.52, 1.84, 0.78);
-      dummy.updateMatrix();
-      bodyRef.current?.setMatrixAt(idx, dummy.matrix);
-      bodyRef.current?.setColorAt(idx, color.set('#94A3B8'));
-
-      dummy.position.set(8.5 + 0.268, 0.92, lz);
-      dummy.scale.set(0.02, 1.72, 0.7);
-      dummy.updateMatrix();
-      doorRef.current?.setMatrixAt(idx, dummy.matrix);
-      doorRef.current?.setColorAt(idx, color.set(i % 2 === 0 ? '#60A5FA' : '#3B82F6'));
-
-      dummy.position.set(8.5, 1.9, lz);
-      dummy.rotation.set(0, 0, -0.22);
-      dummy.scale.set(0.54, 0.06, 0.78);
-      dummy.updateMatrix();
-      topRef.current?.setMatrixAt(i, dummy.matrix);
-
-      idx += 1;
-    });
-
-    // 4 North wall clean lockers
-    northXs.forEach((lx) => {
-      dummy.position.set(lx, 0.92, 36.5);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(0.82, 1.84, 0.52);
-      dummy.updateMatrix();
-      bodyRef.current?.setMatrixAt(idx, dummy.matrix);
-      bodyRef.current?.setColorAt(idx, color.set('#CBD5E1'));
-
-      dummy.position.set(lx, 0.92, 36.5 + 0.268);
-      dummy.scale.set(0.74, 1.72, 0.02);
-      dummy.updateMatrix();
-      doorRef.current?.setMatrixAt(idx, dummy.matrix);
-      doorRef.current?.setColorAt(idx, color.set('#E0F2FE'));
-
-      idx += 1;
-    });
-
-    for (const ref of [bodyRef, doorRef, topRef]) {
-      if (ref.current) {
-        ref.current.instanceMatrix.needsUpdate = true;
-        ref.current.computeBoundingSphere();
-        if (ref.current.instanceColor) ref.current.instanceColor.needsUpdate = true;
-      }
-    }
-  }, [westZs, northXs]);
-
+/** Floor 1: Spacious Open Clinic P3K Room (X: 20..28, Z: 51..57) — No divider, no lactation room, solid rear wall! */
+function ClinicRoom() {
   return (
-    <group name="room-lockers">
-      <instancedMesh
-        ref={bodyRef}
-        args={[undefined, undefined, westZs.length + northXs.length]}
-        frustumCulled={false}
-        receiveShadow
-      >
-        <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial
-          metalness={0.54}
-          roughness={0.4}
-          bumpMap={brushedMetal.bumpMap}
-          bumpScale={0.022}
-          roughnessMap={brushedMetal.roughnessMap}
-        />
-      </instancedMesh>
-      <instancedMesh
-        ref={doorRef}
-        args={[undefined, undefined, westZs.length + northXs.length]}
-        frustumCulled={false}
-      >
-        <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial roughness={0.44} />
-      </instancedMesh>
-      <instancedMesh ref={topRef} args={[undefined, undefined, westZs.length]} frustumCulled={false}>
-        <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial color="#64748B" metalness={0.5} roughness={0.4} />
-      </instancedMesh>
-
-      {/* Wooden Changing Bench at X=10.8, Z=38.5 (cleanly inside X=8.2..12.4, clear of corridor door at X=10.3, Z=41.2) */}
-      <group position={[10.8, 0, 38.5]}>
-        <mesh position={[0, 0.44, 0]} receiveShadow>
-          <boxGeometry args={[0.48, 0.06, 2.0]} />
-          <meshStandardMaterial color="#C89D6C" roughness={0.68} />
-        </mesh>
-        {[-0.78, 0.78].map((lz) => (
-          <mesh key={lz} position={[0, 0.21, lz]}>
-            <boxGeometry args={[0.42, 0.42, 0.06]} />
-            <meshStandardMaterial color="#334155" metalness={0.6} roughness={0.45} />
+    <group name="clinic-room">
+      {/* Two medical examination beds along West side */}
+      {[52.6, 54.8].map((bz, bi) => (
+        <group key={`bed-${bi}`} position={[21.8, 0, bz]}>
+          <mesh position={[0, 0.44, 0]}>
+            <boxGeometry args={[2.1, 0.36, 0.88]} />
+            <meshStandardMaterial color="#FFFFFF" roughness={0.38} />
           </mesh>
-        ))}
-      </group>
+          <mesh position={[-0.78, 0.68, 0]}>
+            <boxGeometry args={[0.45, 0.16, 0.8]} />
+            <meshStandardMaterial color="#BAE6FD" roughness={0.45} />
+          </mesh>
+          {/* Steel bed legs */}
+          {[-0.92, 0.92].map((lx, li) =>
+            [-0.36, 0.36].map((lz, lzi) => (
+              <mesh key={`${li}-${lzi}`} position={[lx, 0.14, lz]}>
+                <cylinderGeometry args={[0.03, 0.03, 0.28, 6]} />
+                <meshStandardMaterial color="#94A3B8" metalness={0.7} roughness={0.3} />
+              </mesh>
+            ))
+          )}
+        </group>
+      ))}
+      {/* Large Medical & First-Aid Cabinet with Red Cross on solid North wall (Z = 51.4) */}
+      <mesh position={[24.4, 1.1, 51.42]}>
+        <boxGeometry args={[1.6, 1.9, 0.42]} />
+        <meshStandardMaterial color="#F8FAFC" roughness={0.35} />
+      </mesh>
+      <mesh position={[24.4, 1.45, 51.65]}>
+        <boxGeometry args={[0.46, 0.14, 0.03]} />
+        <meshStandardMaterial color="#DC2626" roughness={0.4} />
+      </mesh>
+      <mesh position={[24.4, 1.45, 51.65]}>
+        <boxGeometry args={[0.14, 0.46, 0.03]} />
+        <meshStandardMaterial color="#DC2626" roughness={0.4} />
+      </mesh>
+      {/* Doctor / Paramedic Consultation Desk & Monitor on East side */}
+      <mesh position={[26.4, 0.42, 53.0]}>
+        <boxGeometry args={[1.7, 0.78, 0.85]} />
+        <meshStandardMaterial color="#E2E8F0" roughness={0.42} />
+      </mesh>
+      <mesh position={[26.4, 0.82, 53.0]}>
+        <boxGeometry args={[1.76, 0.06, 0.92]} />
+        <meshStandardMaterial color="#FFFFFF" roughness={0.28} />
+      </mesh>
+      <mesh position={[26.6, 1.1, 52.82]}>
+        <boxGeometry args={[0.52, 0.34, 0.05]} />
+        <meshStandardMaterial color="#0F172A" emissive="#0284C7" emissiveIntensity={0.45} />
+      </mesh>
+      {/* Doctor swivel chair & patient stool */}
+      <mesh position={[26.4, 0.46, 52.0]}>
+        <boxGeometry args={[0.52, 0.1, 0.52]} />
+        <meshStandardMaterial color="#1E3A5F" roughness={0.6} />
+      </mesh>
+      <mesh position={[26.4, 0.42, 54.0]}>
+        <cylinderGeometry args={[0.2, 0.2, 0.08, 12]} />
+        <meshStandardMaterial color="#0284C7" roughness={0.5} />
+      </mesh>
+      {/* Medical handwash sink on East wall */}
+      <mesh position={[27.5, 0.82, 55.4]}>
+        <boxGeometry args={[0.56, 0.18, 0.76]} />
+        <meshStandardMaterial color="#F8FAFC" roughness={0.22} />
+      </mesh>
     </group>
   );
 }
 
-/** Toilet interior (X: 14.6..19.0, Z: 36.2..41.0): 2 crisp white cubicles + washbasin counter along Z=36.5 */
-function ToiletRoom() {
-  const panelRef = useRef<THREE.InstancedMesh>(null);
-  const metalRef = useRef<THREE.InstancedMesh>(null);
-
-  useEffect(() => {
-    const dummy = new THREE.Object3D();
-    const color = new THREE.Color();
-
-    // Crisp white cubicle partition walls + doors + toilet cisterns (instanced -> 1 DC)
-    const whiteBoxes: { pos: [number, number, number]; size: [number, number, number]; col: string }[] = [
-      // 3 horizontal partition dividers at Z=37.0, 38.7, 40.4 (raised 0.16m off floor)
-      { pos: [15.32, 1.06, 37.0], size: [1.44, 1.8, 0.05], col: '#F8FAFC' },
-      { pos: [15.32, 1.06, 38.7], size: [1.44, 1.8, 0.05], col: '#F8FAFC' },
-      { pos: [15.32, 1.06, 40.4], size: [1.44, 1.8, 0.05], col: '#F8FAFC' },
-      // 2 front cubicle doors at X=16.02
-      { pos: [16.02, 1.04, 37.85], size: [0.04, 1.72, 1.44], col: '#FFFFFF' },
-      { pos: [16.02, 1.04, 39.55], size: [0.04, 1.72, 1.44], col: '#FFFFFF' },
-      // 2 ceramic toilet bases & cisterns
-      { pos: [14.78, 0.56, 37.85], size: [0.22, 0.72, 0.42], col: '#F1F5F9' },
-      { pos: [15.05, 0.22, 37.85], size: [0.46, 0.42, 0.36], col: '#FFFFFF' },
-      { pos: [14.78, 0.56, 39.55], size: [0.22, 0.72, 0.42], col: '#F1F5F9' },
-      { pos: [15.05, 0.22, 39.55], size: [0.46, 0.42, 0.36], col: '#FFFFFF' },
-    ];
-
-    whiteBoxes.forEach((b, i) => {
-      dummy.position.set(b.pos[0], b.pos[1], b.pos[2]);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(b.size[0], b.size[1], b.size[2]);
-      dummy.updateMatrix();
-      panelRef.current?.setMatrixAt(i, dummy.matrix);
-      panelRef.current?.setColorAt(i, color.set(b.col));
-    });
-
-    // Stainless cubicle pilasters, feet & door latches (instanced -> 1 DC)
-    const metalBoxes: { pos: [number, number, number]; size: [number, number, number] }[] = [
-      { pos: [16.02, 0.98, 37.0], size: [0.07, 1.96, 0.08] },
-      { pos: [16.02, 0.98, 38.7], size: [0.07, 1.96, 0.08] },
-      { pos: [16.02, 0.98, 40.4], size: [0.07, 1.96, 0.08] },
-      { pos: [16.05, 1.0, 38.45], size: [0.04, 0.14, 0.06] },
-      { pos: [16.05, 1.0, 40.15], size: [0.04, 0.14, 0.06] },
-    ];
-    metalBoxes.forEach((m, i) => {
-      dummy.position.set(m.pos[0], m.pos[1], m.pos[2]);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(m.size[0], m.size[1], m.size[2]);
-      dummy.updateMatrix();
-      metalRef.current?.setMatrixAt(i, dummy.matrix);
-    });
-
-    if (panelRef.current) {
-      panelRef.current.instanceMatrix.needsUpdate = true;
-      panelRef.current.computeBoundingSphere();
-      if (panelRef.current.instanceColor) panelRef.current.instanceColor.needsUpdate = true;
-    }
-    if (metalRef.current) {
-      metalRef.current.instanceMatrix.needsUpdate = true;
-      metalRef.current.computeBoundingSphere();
-    }
-  }, []);
+/** Floor 1: Hall of Certificates, Factory Awards & Production Access Vestibule (X: 28..34, Z: 51..57) */
+function CertificatesAndAwardsHall() {
+  const certTextures = useMemo(
+    () => [
+      getLabelTexture('FSSC 22000 v6', 'FOOD SAFETY CERTIFIED', {
+        bg: '#FEF9C3',
+        fg: '#0F172A',
+        subFg: '#0F4C81',
+        border: '#CA8A04',
+        width: 256,
+        height: 180,
+        fontSize: 26,
+        subFontSize: 14,
+      }),
+      getLabelTexture('HALAL MUI', 'LPPOM · SERTIFIKAT HALAL', {
+        bg: '#ECFDF5',
+        fg: '#065F46',
+        subFg: '#047857',
+        border: '#059669',
+        width: 256,
+        height: 180,
+        fontSize: 28,
+        subFontSize: 14,
+      }),
+      getLabelTexture('BPOM RI · CPPOB', 'CARA PRODUKSI PANGAN BAIK', {
+        bg: '#EFF6FF',
+        fg: '#1E3A8A',
+        subFg: '#2563EB',
+        border: '#1D4ED8',
+        width: 256,
+        height: 180,
+        fontSize: 24,
+        subFontSize: 14,
+      }),
+      getLabelTexture('ZERO ACCIDENT K3', 'PENGHARGAAN KEMNAKER RI', {
+        bg: '#FEF3C7',
+        fg: '#92400E',
+        subFg: '#B45309',
+        border: '#D97706',
+        width: 256,
+        height: 180,
+        fontSize: 23,
+        subFontSize: 14,
+      }),
+    ],
+    []
+  );
 
   return (
-    <group name="room-toilet">
-      <instancedMesh ref={panelRef} args={[undefined, undefined, 9]} frustumCulled={false} receiveShadow>
-        <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial roughness={0.34} metalness={0.05} />
-      </instancedMesh>
-      <instancedMesh ref={metalRef} args={[undefined, undefined, 5]} frustumCulled={false}>
-        <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial color="#94A3B8" metalness={0.82} roughness={0.28} />
-      </instancedMesh>
-
-      {/* Washbasin Counter along North wall Z=36.5 (X=16.7..18.8) */}
-      <group position={[17.75, 0, 36.52]}>
-        <mesh position={[0, 0.42, 0]} receiveShadow>
-          <boxGeometry args={[2.1, 0.84, 0.52]} />
-          <meshStandardMaterial color="#E2E8F0" roughness={0.42} />
+    <group name="certificates-awards-hall">
+      {/* Open center walkable aisle (X = 29.2..32.8) leading directly to production access door! */}
+      {/* West Wall Display Cabinet: Glass-Fronted Dark Walnut & Brass Trophy/Certificate Showcase (X = 28.42) */}
+      <group position={[28.42, 0, 54.0]}>
+        <mesh position={[0, 1.05, 0]}>
+          <boxGeometry args={[0.48, 2.1, 4.2]} />
+          <meshStandardMaterial color="#3F2E21" roughness={0.5} />
         </mesh>
-        <mesh position={[0, 0.86, 0]} receiveShadow>
-          <boxGeometry args={[2.14, 0.05, 0.56]} />
-          <meshStandardMaterial color="#F8FAFC" roughness={0.25} metalness={0.12} />
-        </mesh>
-        {[-0.52, 0.52].map((bx) => (
-          <group key={bx} position={[bx, 0.89, 0.02]}>
-            <mesh>
-              <boxGeometry args={[0.52, 0.03, 0.36]} />
-              <meshStandardMaterial color="#CBD5E1" roughness={0.2} metalness={0.2} />
+        {/* Warm lit display shelves */}
+        {[0.55, 1.05, 1.55].map((sy, si) => (
+          <mesh key={`ws-${si}`} position={[0.06, sy, 0]}>
+            <boxGeometry args={[0.38, 0.04, 3.95]} />
+            <meshStandardMaterial color="#FEF3C7" emissive="#FEF3C7" emissiveIntensity={0.28} />
+          </mesh>
+        ))}
+        {/* Golden & Silver Trophies / Plaques inside cabinet */}
+        {[-1.35, -0.45, 0.45, 1.35].map((tz, ti) => (
+          <group key={`tr-${ti}`} position={[0.08, 0.58, tz]}>
+            <mesh position={[0, 0.16, 0]}>
+              <cylinderGeometry args={[0.09, 0.05, 0.24, 10]} />
+              <meshStandardMaterial
+                color={ti % 2 === 0 ? '#FACC15' : '#E2E8F0'}
+                metalness={0.85}
+                roughness={0.22}
+              />
             </mesh>
-            <mesh position={[0, 0.12, -0.18]}>
-              <cylinderGeometry args={[0.018, 0.018, 0.22, 8]} />
-              <meshStandardMaterial color="#CBD5E1" metalness={0.88} roughness={0.2} />
+            <mesh position={[0, 0.03, 0]}>
+              <boxGeometry args={[0.14, 0.06, 0.14]} />
+              <meshStandardMaterial color="#1E293B" roughness={0.4} />
+            </mesh>
+            {/* Second-shelf framed brass plaque */}
+            <mesh position={[0, 0.66, 0]}>
+              <boxGeometry args={[0.05, 0.34, 0.26]} />
+              <meshStandardMaterial color="#D97706" metalness={0.72} roughness={0.28} />
             </mesh>
           </group>
         ))}
-        {/* Wall Mirror above washbasins */}
-        <mesh position={[0, 1.46, -0.25]}>
-          <boxGeometry args={[1.9, 0.72, 0.03]} />
-          <meshStandardMaterial color="#E0F2FE" metalness={0.65} roughness={0.14} />
-        </mesh>
-      </group>
-    </group>
-  );
-}
-
-/** Kantin / Cafeteria interior (X: 54.6..59.7, Z: 36.2..41.0, corridor door at X=57.2, Z=41.2) */
-function CanteenRoom() {
-  const woodRef = useRef<THREE.InstancedMesh>(null);
-  const frameRef = useRef<THREE.InstancedMesh>(null);
-  const brushedMetal = useMemo(() => getBrushedMetalPbr(2, 1), []);
-
-  useEffect(() => {
-    const dummy = new THREE.Object3D();
-    const color = new THREE.Color();
-
-    // 2 light-wood dining tables + 4 benches at X=55.6 & X=58.7, Z=38.65 (1.75m center aisle for door at X=57.2)
-    const tableXs = [55.6, 58.7];
-    const tableZ = 38.65;
-    let wIdx = 0;
-    let fIdx = 0;
-
-    for (const tx of tableXs) {
-      // Tabletop (1.35m x 0.78m)
-      dummy.position.set(tx, 0.75, tableZ);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(1.35, 0.055, 0.78);
-      dummy.updateMatrix();
-      woodRef.current?.setMatrixAt(wIdx, dummy.matrix);
-      woodRef.current?.setColorAt(wIdx, color.set('#DEB887'));
-      wIdx += 1;
-
-      // 2 benches parallel along north & south sides of table
-      for (const bzOff of [-0.6, 0.6]) {
-        dummy.position.set(tx, 0.45, tableZ + bzOff);
-        dummy.scale.set(1.28, 0.045, 0.3);
-        dummy.updateMatrix();
-        woodRef.current?.setMatrixAt(wIdx, dummy.matrix);
-        woodRef.current?.setColorAt(wIdx, color.set('#D2A679'));
-        wIdx += 1;
-
-        // 2 steel bench legs
-        for (const lxOff of [-0.48, 0.48]) {
-          dummy.position.set(tx + lxOff, 0.22, tableZ + bzOff);
-          dummy.scale.set(0.05, 0.44, 0.26);
-          dummy.updateMatrix();
-          frameRef.current?.setMatrixAt(fIdx, dummy.matrix);
-          fIdx += 1;
-        }
-      }
-
-      // 4 steel table legs
-      for (const lxOff of [-0.56, 0.56]) {
-        for (const lzOff of [-0.31, 0.31]) {
-          dummy.position.set(tx + lxOff, 0.365, tableZ + lzOff);
-          dummy.scale.set(0.055, 0.73, 0.055);
-          dummy.updateMatrix();
-          frameRef.current?.setMatrixAt(fIdx, dummy.matrix);
-          fIdx += 1;
-        }
-      }
-    }
-
-    if (woodRef.current) {
-      woodRef.current.instanceMatrix.needsUpdate = true;
-      woodRef.current.computeBoundingSphere();
-      if (woodRef.current.instanceColor) woodRef.current.instanceColor.needsUpdate = true;
-    }
-    if (frameRef.current) {
-      frameRef.current.instanceMatrix.needsUpdate = true;
-      frameRef.current.computeBoundingSphere();
-    }
-  }, []);
-
-  return (
-    <group name="room-canteen">
-      {/* Instanced light-wood cafeteria tables & benches (2 draw calls) */}
-      <instancedMesh ref={woodRef} args={[undefined, undefined, 6]} frustumCulled={false} receiveShadow>
-        <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial roughness={0.62} metalness={0.05} />
-      </instancedMesh>
-      <instancedMesh ref={frameRef} args={[undefined, undefined, 16]} frustumCulled={false}>
-        <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial color="#334155" metalness={0.65} roughness={0.38} />
-      </instancedMesh>
-
-      {/* Stainless Pantry Counter & Water Dispenser along Z=36.6 (X=55.45..58.95) */}
-      <group position={[57.2, 0, 36.6]}>
-        <mesh position={[0, 0.43, 0]} receiveShadow>
-          <boxGeometry args={[3.4, 0.86, 0.64]} />
-          <meshStandardMaterial color="#E2E8F0" roughness={0.44} metalness={0.2} />
-        </mesh>
-        <mesh position={[0, 0.88, 0.01]} receiveShadow>
-          <boxGeometry args={[3.5, 0.05, 0.68]} />
+        {/* Glass showcase front doors */}
+        <mesh position={[0.25, 1.05, 0]}>
+          <boxGeometry args={[0.03, 1.98, 4.05]} />
           <meshStandardMaterial
-            color="#CBD5E1"
-            metalness={0.84}
-            roughness={0.28}
-            bumpMap={brushedMetal.bumpMap}
-            bumpScale={0.022}
-            roughnessMap={brushedMetal.roughnessMap}
+            color="#E0F2FE"
+            transparent
+            opacity={0.26}
+            roughness={0.08}
+            metalness={0.25}
+            depthWrite={false}
           />
         </mesh>
-        <mesh position={[0, 0.98, -0.32]}>
-          <boxGeometry args={[3.5, 0.16, 0.04]} />
-          <meshStandardMaterial color="#CBD5E1" metalness={0.84} roughness={0.28} />
-        </mesh>
+      </group>
 
-        {/* Stainless Hot/Cold Water Dispenser + Blue 19L Gallon on West end */}
-        <group position={[-1.25, 0.91, 0]}>
-          <mesh position={[0, 0.28, 0]}>
-            <boxGeometry args={[0.36, 0.56, 0.36]} />
-            <meshStandardMaterial color="#F8FAFC" roughness={0.35} metalness={0.25} />
+      {/* East Wall Display Cabinet: Framed Factory Certificates & Awards Showcase (X = 33.58) */}
+      <group position={[33.58, 0, 54.0]}>
+        <mesh position={[0, 1.05, 0]}>
+          <boxGeometry args={[0.48, 2.1, 4.2]} />
+          <meshStandardMaterial color="#3F2E21" roughness={0.5} />
+        </mesh>
+        {/* Warm lit display shelves */}
+        {[0.55, 1.05, 1.55].map((sy, si) => (
+          <mesh key={`es-${si}`} position={[-0.06, sy, 0]}>
+            <boxGeometry args={[0.38, 0.04, 3.95]} />
+            <meshStandardMaterial color="#FEF3C7" emissive="#FEF3C7" emissiveIntensity={0.28} />
+          </mesh>
+        ))}
+        {/* Framed glass display front */}
+        <mesh position={[-0.25, 1.05, 0]}>
+          <boxGeometry args={[0.03, 1.98, 4.05]} />
+          <meshStandardMaterial
+            color="#E0F2FE"
+            transparent
+            opacity={0.26}
+            roughness={0.08}
+            metalness={0.25}
+            depthWrite={false}
+          />
+        </mesh>
+      </group>
+
+      {/* Framed Certificate Plaques mounted on West & East Showcase Walls (dynamic textured planes) */}
+      {certTextures.map((tex, idx) => {
+        const isWest = idx < 2;
+        const zPos = idx % 2 === 0 ? 53.0 : 55.0;
+        return (
+          <mesh
+            key={`cert-${idx}`}
+            position={[isWest ? 28.69 : 33.31, 1.78, zPos]}
+            rotation={[0, isWest ? Math.PI / 2 : -Math.PI / 2, 0]}
+            userData={{ dynamic: true }}
+          >
+            <planeGeometry args={[0.92, 0.64]} />
+            <meshBasicMaterial map={tex} />
+          </mesh>
+        );
+      })}
+
+      {/* Ornamental Ceramic Potted Ficus Plants flanking the room corners */}
+      {[
+        [28.7, 56.4],
+        [33.3, 56.4],
+        [28.7, 51.6],
+        [33.3, 51.6],
+      ].map(([px, pz], pi) => (
+        <group key={`pot-${pi}`} position={[px, 0, pz]}>
+          <mesh position={[0, 0.24, 0]}>
+            <cylinderGeometry args={[0.22, 0.16, 0.48, 10]} />
+            <meshStandardMaterial color="#F8FAFC" roughness={0.35} />
           </mesh>
           <mesh position={[0, 0.72, 0]}>
-            <cylinderGeometry args={[0.14, 0.14, 0.36, 12]} />
-            <meshStandardMaterial
-              color="#38BDF8"
-              transparent
-              opacity={0.55}
-              roughness={0.14}
-              metalness={0.1}
-              depthWrite={false}
-            />
+            <dodecahedronGeometry args={[0.32, 1]} />
+            <meshStandardMaterial color="#15803D" roughness={0.8} />
           </mesh>
         </group>
-
-        {/* Stainless Beverage Urn & Tray Station on East end */}
-        <mesh position={[0.85, 1.12, -0.04]}>
-          <cylinderGeometry args={[0.16, 0.16, 0.44, 12]} />
-          <meshStandardMaterial color="#CBD5E1" metalness={0.88} roughness={0.22} />
-        </mesh>
-        <mesh position={[1.32, 1.06, -0.02]}>
-          <boxGeometry args={[0.52, 0.32, 0.38]} />
-          <meshStandardMaterial color="#334155" metalness={0.55} roughness={0.35} />
-        </mesh>
-      </group>
+      ))}
     </group>
   );
 }
 
-/** Subtle downward pale-blue translucent airflow ribbons at all 4 dock doors (single useFrame, no reactive store sub) */
-function AirCurtainStreaks() {
-  const streakTex = useMemo(() => getAirCurtainStreakTexture(), []);
-  const offsetRef = useRef(0);
+/** Floor 1: Bu Rita Factory Year-by-Year Milestone Gallery Wall in Corridor Behind Receptionist (X: 36.6..51.4, Z = 48.22) */
+function FactoryMilestoneWall() {
+  const milestones = useMemo(
+    () => [
+      {
+        year: '2008',
+        title: 'AWAL BERDIRI',
+        sub: 'Dapur Roti Rumahan Bu Rita · 500 pcs/hari',
+        accent: '#38BDF8',
+      },
+      {
+        year: '2012',
+        title: 'LINI BAKPAO & HALAL',
+        sub: 'Ekspansi Bakpao & Sertifikasi Halal MUI',
+        accent: '#34D399',
+      },
+      {
+        year: '2016',
+        title: 'MODERNISASI BPOM',
+        sub: 'Pabrik Semi-Otomatis & Izin Edar BPOM MD',
+        accent: '#FBBF24',
+      },
+      {
+        year: '2020',
+        title: 'GMP · HACCP · 5S',
+        sub: 'Zona High Care HEPA H14 & Kill-Step Barrier',
+        accent: '#FB923C',
+      },
+      {
+        year: '2023',
+        title: 'FSSC 22000 v6',
+        sub: 'Standar Pangan Internasional & Rantai Dingin',
+        accent: '#A78BFA',
+      },
+      {
+        year: '2026',
+        title: 'SMART FACTORY 2,4 HA',
+        sub: 'Digital Twin One-Piece Flow · 18.000 pcs/shift',
+        accent: '#FACC15',
+      },
+    ],
+    []
+  );
 
-  useFrame((_, rawDelta) => {
-    const dt = Math.min(rawDelta, 0.05);
-    const rate = useBakeryStore.getState().running ? 0.65 : 0.12;
-    offsetRef.current = (offsetRef.current + dt * rate) % 1;
-    getAirCurtainStreakTexture().offset.y = offsetRef.current;
-  });
+  const headerTex = useMemo(
+    () =>
+      getLabelTexture(
+        'MILESTONE PERJALANAN PABRIK BU RITA',
+        'DEDIKASI KUALITAS & KEAMANAN PANGAN DARI TAHUN KE TAHUN (2008 – 2026)',
+        {
+          bg: '#0F172A',
+          fg: '#FACC15',
+          subFg: '#E2E8F0',
+          border: '#38BDF8',
+          width: 768,
+          height: 92,
+          fontSize: 30,
+          subFontSize: 16,
+        }
+      ),
+    []
+  );
 
-  const docks: { pos: [number, number, number]; width: number; height: number; rotY: number }[] = [
-    { pos: [0.35, 1.66, 11.0], width: 5.2, height: 3.2, rotY: Math.PI / 2 },
-    { pos: [0.35, 1.62, 23.1], width: 3.7, height: 3.0, rotY: Math.PI / 2 },
-    { pos: [59.65, 1.66, 13.75], width: 4.9, height: 3.2, rotY: -Math.PI / 2 },
-    { pos: [59.65, 1.66, 26.4], width: 4.3, height: 3.1, rotY: -Math.PI / 2 },
-  ];
+  const cardTextures = useMemo(
+    () =>
+      milestones.map((m) =>
+        getLabelTexture(`${m.year} · ${m.title}`, m.sub, {
+          bg: '#1E293B',
+          fg: '#FFFFFF',
+          subFg: '#CBD5E1',
+          border: m.accent,
+          width: 320,
+          height: 150,
+          fontSize: 22,
+          subFontSize: 14,
+        })
+      ),
+    [milestones]
+  );
 
   return (
-    <group name="air-curtain-streaks" userData={{ dynamic: true }}>
-      {docks.map((d, i) => (
-        <mesh key={i} position={d.pos} rotation={[0, d.rotY, 0]}>
-          <planeGeometry args={[d.width, d.height]} />
-          <meshBasicMaterial
-            map={streakTex}
-            color="#BAE6FD"
-            transparent
-            opacity={0.42}
-            depthWrite={false}
-            side={THREE.DoubleSide}
-          />
+    <group name="factory-milestone-wall" position={[44.0, 0, 48.2]}>
+      {/* Architectural Navy Acoustic Backdrop Wall Panel */}
+      <mesh position={[0, 1.55, 0]}>
+        <boxGeometry args={[14.8, 2.5, 0.06]} />
+        <meshStandardMaterial color="#0F172A" roughness={0.45} metalness={0.2} />
+      </mesh>
+      {/* Brushed Gold Horizontal Timeline Rail */}
+      <mesh position={[0, 1.02, 0.05]}>
+        <boxGeometry args={[13.6, 0.05, 0.04]} />
+        <meshStandardMaterial color="#FACC15" metalness={0.82} roughness={0.24} />
+      </mesh>
+      {/* Linear Warm Gallery Accent Light Strip along Top of Milestone Wall */}
+      <mesh position={[0, 2.76, 0.14]}>
+        <boxGeometry args={[14.4, 0.05, 0.08]} />
+        <meshStandardMaterial
+          color="#FFFFFF"
+          emissive="#FEF3C7"
+          emissiveIntensity={1.6}
+          toneMapped={false}
+        />
+      </mesh>
+      {/* Milestone Header Banner */}
+      <mesh position={[0, 2.42, 0.055]} userData={{ dynamic: true }}>
+        <planeGeometry args={[7.2, 0.56]} />
+        <meshBasicMaterial map={headerTex} />
+      </mesh>
+      {/* 6 Year-by-Year Milestone Nodes & Framed Story Plaques */}
+      {cardTextures.map((tex, idx) => {
+        const mx = -5.75 + idx * 2.3;
+        return (
+          <group key={`ms-${idx}`} position={[mx, 0, 0.06]}>
+            {/* Glowing gold timeline node */}
+            <mesh position={[0, 1.02, 0.02]}>
+              <cylinderGeometry args={[0.1, 0.1, 0.04, 14]} />
+              <meshStandardMaterial
+                color="#FACC15"
+                emissive="#FACC15"
+                emissiveIntensity={1.1}
+              />
+            </mesh>
+            {/* Vertical gold stem connecting timeline to card */}
+            <mesh position={[0, 1.24, 0]}>
+              <boxGeometry args={[0.03, 0.36, 0.02]} />
+              <meshStandardMaterial color="#FACC15" metalness={0.8} roughness={0.25} />
+            </mesh>
+            {/* Framed Milestone Card */}
+            <mesh position={[0, 1.68, 0.01]} userData={{ dynamic: true }}>
+              <planeGeometry args={[2.06, 0.96]} />
+              <meshBasicMaterial map={tex} />
+            </mesh>
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
+/** Floor 1: Main Reception Lobby, Biometric Turnstiles & Grand Staircase to Floor 2 (X: 34..50, Z: 51..60) */
+function MainReceptionLobby() {
+  const lobbyBrandTex = useMemo(
+    () =>
+      getLabelTexture('BU RITA BAKERY', 'INTERNATIONAL FOOD SAFETY FACILITY · FSSC 22000', {
+        bg: '#0F172A',
+        fg: '#F8FAFC',
+        subFg: '#FACC15',
+        border: '#38BDF8',
+        width: 512,
+        height: 112,
+        fontSize: 36,
+        subFontSize: 16,
+      }),
+    []
+  );
+
+  return (
+    <group name="main-reception-lobby">
+      {/* Warm wood-tone reception desk */}
+      <mesh position={[42.0, 0.58, 54.6]}>
+        <boxGeometry args={[4.8, 1.16, 1.0]} />
+        <meshStandardMaterial color="#1E3A5F" roughness={0.38} metalness={0.15} />
+      </mesh>
+      <mesh position={[42.0, 1.18, 54.6]}>
+        <boxGeometry args={[5.0, 0.08, 1.12]} />
+        <meshStandardMaterial color="#F8FAFC" roughness={0.22} />
+      </mesh>
+      {/* Visitor lounge sofas */}
+      <mesh position={[36.4, 0.42, 57.2]}>
+        <boxGeometry args={[2.8, 0.72, 0.95]} />
+        <meshStandardMaterial color="#334155" roughness={0.65} />
+      </mesh>
+      <mesh position={[47.6, 0.42, 57.2]}>
+        <boxGeometry args={[2.8, 0.72, 0.95]} />
+        <meshStandardMaterial color="#334155" roughness={0.65} />
+      </mesh>
+      {/* Biometric turnstiles flanking reception */}
+      {[35.2, 48.8].map((tx, i) => (
+        <mesh key={i} position={[tx, 0.55, 53.0]}>
+          <boxGeometry args={[1.4, 1.0, 0.45]} />
+          <meshStandardMaterial color="#94A3B8" metalness={0.75} roughness={0.3} />
+        </mesh>
+      ))}
+      {/* Staircase rising to Floor 2 Offices, Canteen & Visitor Gallery (X: 46.8..49.4, Z: 51.4..55.8) */}
+      {Array.from({ length: 12 }).map((_, s) => (
+        <mesh key={`step-${s}`} position={[48.0, 0.14 + s * 0.27, 55.6 - s * 0.34]}>
+          <boxGeometry args={[2.0, 0.12, 0.36]} />
+          <meshStandardMaterial color="#CBD5E1" roughness={0.45} metalness={0.3} />
+        </mesh>
+      ))}
+      {/* Corporate Lobby Backwall Sign */}
+      <mesh position={[42.0, 2.25, 51.22]} userData={{ dynamic: true }}>
+        <planeGeometry args={[5.2, 1.14]} />
+        <meshBasicMaterial map={lobbyBrandTex} />
+      </mesh>
+    </group>
+  );
+}
+
+/** Floor 1: QC Chemistry & Negative-Pressure Micro Lab (X: 68..84, Z: 51..57) */
+function QcLabRoom() {
+  return (
+    <group name="qc-lab-room">
+      {/* Lab divider between Chemistry (68..76) and Negative-Pressure Micro Lab (76..84) */}
+      <mesh position={[76.0, 1.25, 54.0]}>
+        <boxGeometry args={[0.14, 2.5, 5.6]} />
+        <meshStandardMaterial color="#E0F2FE" transparent opacity={0.4} roughness={0.2} />
+      </mesh>
+      {/* Black epoxy chemical-resistant lab islands */}
+      <mesh position={[72.0, 0.46, 53.5]}>
+        <boxGeometry args={[5.2, 0.88, 1.3]} />
+        <meshStandardMaterial color="#F8FAFC" roughness={0.4} />
+      </mesh>
+      <mesh position={[72.0, 0.92, 53.5]}>
+        <boxGeometry args={[5.3, 0.06, 1.38]} />
+        <meshStandardMaterial color="#1E293B" roughness={0.25} />
+      </mesh>
+      {/* Micro lab laminar flow hood & incubators */}
+      <mesh position={[79.8, 1.1, 52.2]}>
+        <boxGeometry args={[2.4, 2.1, 0.95]} />
+        <meshStandardMaterial color="#E2E8F0" metalness={0.3} roughness={0.35} />
+      </mesh>
+      <mesh position={[82.4, 0.95, 53.8]}>
+        <boxGeometry args={[1.0, 1.9, 0.9]} />
+        <meshStandardMaterial color="#CBD5E1" metalness={0.45} roughness={0.32} />
+      </mesh>
+      {/* Sample shelf & testing instruments */}
+      {[70.4, 71.8, 73.2].map((bx, i) => (
+        <mesh key={i} position={[bx, 1.12, 53.5]}>
+          <boxGeometry args={[0.45, 0.36, 0.38]} />
+          <meshStandardMaterial color={i === 1 ? '#0284C7' : '#64748B'} roughness={0.35} />
         </mesh>
       ))}
     </group>
   );
 }
 
-export function InteriorRooms() {
+/** Animated vertical air-curtain streaks above all 3 West RM Docks & 5 East FG/Crate Docks */
+function AirCurtainStreaks() {
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const docks = useMemo(() => {
+    const list: { x: number; z: number; h: number }[] = [];
+    for (const d of MASTERPLAN.docks.rm) {
+      list.push({ x: 0.35, z: d.z, h: d.height });
+    }
+    for (const d of MASTERPLAN.docks.fg) {
+      list.push({ x: MASTERPLAN.building.lengthX - 0.35, z: d.z, h: d.height });
+    }
+    return list;
+  }, []);
+
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  const streaksPerDock = 4;
+
+  useFrame(({ clock }) => {
+    if (!meshRef.current) return;
+    const t = clock.getElapsedTime();
+    let idx = 0;
+    for (const d of docks) {
+      for (let s = 0; s < streaksPerDock; s++) {
+        const phase = (t * 1.4 + s / streaksPerDock) % 1;
+        const y = d.h - phase * (d.h - 0.2);
+        const zOff = (s - (streaksPerDock - 1) / 2) * 0.65;
+        dummy.position.set(d.x, y, d.z + zOff);
+        dummy.scale.set(0.06, 0.55, 0.08);
+        dummy.updateMatrix();
+        meshRef.current.setMatrixAt(idx++, dummy.matrix);
+      }
+    }
+    meshRef.current.instanceMatrix.needsUpdate = true;
+  });
+
   return (
-    <group name="interior-rooms">
-      <StaticMeshBatcher name="batched-interior-rooms">
+    <instancedMesh
+      ref={meshRef}
+      args={[undefined, undefined, docks.length * streaksPerDock]}
+      frustumCulled={false}
+      userData={{ dynamic: true }}
+    >
+      <boxGeometry args={[1, 1, 1]} />
+      <meshBasicMaterial color="#7DD3FC" transparent opacity={0.38} depthWrite={false} />
+    </instancedMesh>
+  );
+}
+
+export function InteriorRooms() {
+  const cutaway = useBakeryStore((s) => s.cutaway);
+  const walkMode = useBakeryStore((s) => s.walkMode);
+  const amenityFloorView = useBakeryStore((s) => s.amenityFloorView);
+  const effectiveCutaway = cutaway && !walkMode;
+  // Smart occlusion culling: skip rendering ~120k Floor 2 furniture tris while Floor 2 roof is closed ('full') in Orbit mode
+  const showFloor2 = !effectiveCutaway && (walkMode || amenityFloorView === 'floor2');
+
+  return (
+    <group name="interior-rooms-v2">
+      <StaticMeshBatcher name="batched-amenity-floor1">
+        <LockerAndToiletWing x0={0} width={20} accentColor="#3B82F6" />
+        <ClinicRoom />
+        <CertificatesAndAwardsHall />
+        <MainReceptionLobby />
+        <FactoryMilestoneWall />
+        <LockerAndToiletWing x0={50} width={18} accentColor="#EC4899" />
         <QcLabRoom />
-        <SupervisorOfficeRoom />
-        <LockerRoom />
-        <ToiletRoom />
-        <CanteenRoom />
       </StaticMeshBatcher>
+
+      {/* Floor 2 Open-Space Office, Meeting, Pantry, Musholah Mini & Toilet (self-batched with HMR-safe rebuildKey) */}
+      {showFloor2 && <AmenityFloor2 />}
+
       <AirCurtainStreaks />
     </group>
   );

@@ -41,6 +41,7 @@ import {
 import { InstancedTowerLamps, StationChrome } from './StationChrome';
 import { ConveyorSegments } from './ConveyorSegments';
 import { MergedStaticMachines } from './StaticMachineBatcher';
+import { V2ProcessUpgrades } from './V2ProcessUpgrades';
 
 function renderMachineModel(machineType: MachineType, props: MachineModelProps) {
   switch (machineType) {
@@ -186,6 +187,7 @@ export const MachinesLayer = memo(function MachinesLayer() {
         ))}
       </group>
       <MergedStaticMachines sourceRef={stationsRootRef} rebuildKey={cutaway} />
+      <V2ProcessUpgrades />
     </group>
   );
 });

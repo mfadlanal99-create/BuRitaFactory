@@ -1,15 +1,18 @@
 import type { FloorTapeColor, StationState, ToolColorCode, UtilityType } from '../types';
+import { MASTERPLAN } from './masterplan';
 
 export const FACTORY_DIMENSIONS = {
-  lengthX: 60, // West -> East (meters)
-  hallDepthZ: 36, // Production hall North -> South (meters)
-  personnelDepthZ: 8, // Personnel strip Z: 36..44
-  totalDepthZ: 44, // Building footprint
-  ceilingHeight: 3.5, // Clear floor-to-ceiling height (all horizontal MEP concealed above Y=3.5m)
-  hallHeight: 6.0,
-  personnelHeight: 4.0,
-  killStepX: 36,
-  wallThickness: 0.25,
+  lengthX: MASTERPLAN.building.lengthX, // 84 m West -> East
+  hallDepthZ: MASTERPLAN.building.hallDepthZ, // 48 m Production hall North -> South
+  personnelDepthZ: MASTERPLAN.building.amenityDepthZ, // 12 m 2-Story Amenity strip Z: 48..60
+  totalDepthZ: MASTERPLAN.building.totalDepthZ, // 60 m Building footprint (84 x 60 m)
+  ceilingHeight: MASTERPLAN.building.heights.greyClear, // 6.0 m clear floor-to-ceiling in Grey (6.5 m White, 9.0 m Warehouses)
+  whiteCeilingHeight: MASTERPLAN.building.heights.whiteClear, // 6.5 m High Care walk-on ceiling
+  warehouseHeight: MASTERPLAN.building.heights.warehouseClear, // 9.0 m High-bay RM & FG warehouses
+  hallHeight: MASTERPLAN.building.heights.processRoof, // 8.8 m Production hall roof
+  personnelHeight: MASTERPLAN.building.heights.amenityRoof, // 6.8 m 2-Story Amenity roof
+  killStepX: MASTERPLAN.building.killStepX, // X = 52 m Kill-step wall
+  wallThickness: MASTERPLAN.building.wallThickness,
 } as const;
 
 export const SHIFT_DEFAULTS = {

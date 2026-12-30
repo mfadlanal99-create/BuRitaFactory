@@ -7,20 +7,40 @@ import type {
   PointerLockControls as PointerLockControlsImpl,
 } from 'three-stdlib';
 import { CAMERA_PRESETS, WALL_AABBS } from '../config/layout';
+import { MASTERPLAN } from '../config/masterplan';
 import { useBakeryStore } from '../store';
 
 const PLAYER_RADIUS = 0.35;
 const EYE_HEIGHT = 1.65;
 const WALK_SPEED = 5.5;
+const SPRINT_SPEED = 11.5;
 
-const SHOWCASE_CENTER = new THREE.Vector3(30, 1.5, 22);
-const SHOWCASE_RADIUS = 44;
-const SHOWCASE_BASE_Y = 20;
+const WALK_SPAWN_POINTS: Record<
+  'produksi' | 'lantai2' | 'plaza' | 'gerbang' | 'hvac' | 'musholah',
+  { pos: [number, number, number]; look: [number, number, number] }
+> = {
+  produksi: { pos: [34.0, EYE_HEIGHT, 19.2], look: [46.0, EYE_HEIGHT, 10.5] },
+  lantai2: {
+    pos: [35.0, MASTERPLAN.building.heights.amenityFloor2Y + EYE_HEIGHT, 54.0],
+    look: [52.0, MASTERPLAN.building.heights.amenityFloor2Y + EYE_HEIGHT, 54.0],
+  },
+  plaza: { pos: [42.0, EYE_HEIGHT, 67.5], look: [42.0, 4.2, 52.0] },
+  gerbang: { pos: [42.0, EYE_HEIGHT, 93.0], look: [42.0, 3.0, 71.0] },
+  hvac: { pos: [50.0, 1.65, -17.5], look: [55.0, 3.5, -28.0] },
+  musholah: { pos: [92.0, EYE_HEIGHT, 67.5], look: [103.0, 3.0, 60.0] },
+};
+
+const SHOWCASE_CENTER = new THREE.Vector3(42, 1.5, 30);
+const SHOWCASE_RADIUS = 66;
+const SHOWCASE_BASE_Y = 28;
 const SHOWCASE_ANGULAR_SPEED = 0.08;
 
 function hitsWall(x: number, z: number): boolean {
-  // Clamp to building perimeter + exterior margin
-  if (x < 0.45 || x > 59.55 || z < 0.45 || z > 43.55) return true;
+  // Clamp to FULL 170 x 140 m international campus perimeter (indoor + outdoor walking!)
+  const C = MASTERPLAN.campus;
+  if (x < C.minX + 1.0 || x > C.maxX - 1.0 || z < C.minZ + 1.0 || z > C.maxZ - 1.0) {
+    return true;
+  }
   for (const box of WALL_AABBS) {
     if (
       x + PLAYER_RADIUS > box.minX &&
@@ -43,14 +63,17 @@ export function CameraRig() {
   const customCameraTarget = useBakeryStore((s) => s.customCameraTarget);
   const cameraTransitionNonce = useBakeryStore((s) => s.cameraTransitionNonce);
   const walkMode = useBakeryStore((s) => s.walkMode);
+  const walkSpawnPreset = useBakeryStore((s) => s.walkSpawnPreset);
+  const customWalkSpawn = useBakeryStore((s) => s.customWalkSpawn);
+  const walkSpawnNonce = useBakeryStore((s) => s.walkSpawnNonce);
   const setWalkMode = useBakeryStore((s) => s.setWalkMode);
   const showcaseMode = useBakeryStore((s) => s.showcaseMode);
   const setShowcaseMode = useBakeryStore((s) => s.setShowcaseMode);
 
   // Orbit lerp target refs
   const lerpingRef = useRef(false);
-  const goalPosRef = useRef(new THREE.Vector3(32, 38, 72));
-  const goalTargetRef = useRef(new THREE.Vector3(30, 0, 22));
+  const goalPosRef = useRef(new THREE.Vector3(44, 54, 108));
+  const goalTargetRef = useRef(new THREE.Vector3(42, 0, 26));
 
   // Showcase orbit state
   const showcaseAngleRef = useRef(Math.PI * 0.45);
@@ -101,16 +124,31 @@ export function CameraRig() {
     }
   }, [activeCameraPreset, customCameraTarget, cameraTransitionNonce, walkMode]);
 
-  // Enter/exit Walk Mode cleanly
+  // Enter/exit Walk Mode cleanly & support indoor/outdoor spawn teleports + Drop-to-Walk custom spawn
   useEffect(() => {
     if (!walkMode) {
       keysRef.current = {};
       return;
     }
-    // Place camera inside factory aisle near Airlock Grey facing north toward production hall
     lerpingRef.current = false;
-    camera.position.set(21.7, EYE_HEIGHT, 34.0);
-    camera.lookAt(21.7, EYE_HEIGHT, 18.0);
+    if (customWalkSpawn) {
+      // Preserve horizontal look direction from Orbit camera so Drop-to-Walk feels natural!
+      const dir = new THREE.Vector3();
+      camera.getWorldDirection(dir);
+      dir.y = 0;
+      if (dir.lengthSq() < 1e-4) dir.set(0, 0, -1);
+      dir.normalize();
+      camera.position.set(customWalkSpawn[0], EYE_HEIGHT, customWalkSpawn[2]);
+      camera.lookAt(
+        customWalkSpawn[0] + dir.x * 10,
+        EYE_HEIGHT,
+        customWalkSpawn[2] + dir.z * 10
+      );
+    } else {
+      const spawn = WALK_SPAWN_POINTS[walkSpawnPreset] ?? WALK_SPAWN_POINTS.produksi;
+      camera.position.set(...spawn.pos);
+      camera.lookAt(...spawn.look);
+    }
 
     const onKeyDown = (e: KeyboardEvent) => {
       keysRef.current[e.code] = true;
@@ -128,7 +166,7 @@ export function CameraRig() {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, [walkMode, camera, setWalkMode]);
+  }, [walkMode, walkSpawnPreset, customWalkSpawn, walkSpawnNonce, camera, setWalkMode]);
 
   useFrame(({ camera: cam }, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
@@ -151,20 +189,32 @@ export function CameraRig() {
           .addScaledVector(forwardVec.current, fwd)
           .addScaledVector(rightVec.current, side);
         if (moveVec.current.lengthSq() > 1) moveVec.current.normalize();
-        moveVec.current.multiplyScalar(WALK_SPEED * dt);
+        const moveSpeed = k.ShiftLeft || k.ShiftRight ? SPRINT_SPEED : WALK_SPEED;
+        moveVec.current.multiplyScalar(moveSpeed * dt);
 
         const nextX = cam.position.x + moveVec.current.x;
         const nextZ = cam.position.z + moveVec.current.z;
+        const onFloor2 = !customWalkSpawn && walkSpawnPreset === 'lantai2';
 
-        // Sliding collision check per axis
-        if (!hitsWall(nextX, cam.position.z)) {
-          cam.position.x = nextX;
-        }
-        if (!hitsWall(cam.position.x, nextZ)) {
-          cam.position.z = nextZ;
+        if (onFloor2) {
+          // Clamp cleanly inside Floor 2 Open-Space Office (X: 0.6..83.4, Z: 48.6..59.4)
+          cam.position.x = Math.max(0.6, Math.min(83.4, nextX));
+          cam.position.z = Math.max(48.6, Math.min(59.4, nextZ));
+        } else {
+          // Sliding collision check per axis on Floor 1 & Outdoor Campus
+          if (!hitsWall(nextX, cam.position.z)) {
+            cam.position.x = nextX;
+          }
+          if (!hitsWall(cam.position.x, nextZ)) {
+            cam.position.z = nextZ;
+          }
         }
       }
-      cam.position.y = EYE_HEIGHT;
+      const targetEyeY =
+        !customWalkSpawn && walkSpawnPreset === 'lantai2'
+          ? MASTERPLAN.building.heights.amenityFloor2Y + EYE_HEIGHT
+          : EYE_HEIGHT;
+      cam.position.y = targetEyeY;
       return;
     }
 
@@ -219,8 +269,8 @@ export function CameraRig() {
       makeDefault
       enableDamping
       dampingFactor={0.08}
-      minDistance={2.5}
-      maxDistance={125}
+      minDistance={3.0}
+      maxDistance={210}
       maxPolarAngle={Math.PI / 2 - 0.04}
       onStart={() => {
         lerpingRef.current = false;

@@ -561,3 +561,176 @@ export function getBrushedMetalPbr(repeatX = 2, repeatY = 2): PbrSurfaceMaps {
   pbrSurfaceCache.set(key, maps);
   return maps;
 }
+
+/**
+ * 7. Architectural Asphalt Paving PBR
+ * Fine aggregate stone grain + weathered micro-speckle for realistic campus roads & truck aprons.
+ */
+export function getAsphaltPbr(repeatX = 16, repeatY = 16): PbrTextureSet {
+  const key = `pbr-asphalt:${repeatX}:${repeatY}`;
+  const cached = pbrSetCache.get(key);
+  if (cached) return cached;
+
+  const size = 256;
+  const cCanvas = getOrCreateCanvas('asphalt:map', size, size, (ctx) => {
+    ctx.fillStyle = '#364152';
+    ctx.fillRect(0, 0, size, size);
+    const rand = makeRng(4419);
+    for (let i = 0; i < 4200; i++) {
+      const x = rand() * size;
+      const y = rand() * size;
+      const v = Math.round(38 + rand() * 44);
+      ctx.fillStyle = `rgba(${v},${v + 5},${v + 12},0.52)`;
+      ctx.fillRect(x, y, 1.8, 1.8);
+    }
+    for (let i = 0; i < 750; i++) {
+      const x = rand() * size;
+      const y = rand() * size;
+      const v = Math.round(92 + rand() * 52);
+      ctx.fillStyle = `rgba(${v},${v + 4},${v + 8},0.28)`;
+      ctx.fillRect(x, y, 1.3, 1.3);
+    }
+  });
+
+  const bCanvas = getOrCreateCanvas('asphalt:bump', size, size, (ctx) => {
+    ctx.fillStyle = '#808080';
+    ctx.fillRect(0, 0, size, size);
+    const rand = makeRng(4420);
+    for (let i = 0; i < 3600; i++) {
+      const v = Math.round(70 + rand() * 120);
+      ctx.fillStyle = `rgb(${v},${v},${v})`;
+      ctx.fillRect(rand() * size, rand() * size, 2, 2);
+    }
+  });
+
+  const rCanvas = getOrCreateCanvas('asphalt:rough', size, size, (ctx) => {
+    ctx.fillStyle = '#DCDCDC';
+    ctx.fillRect(0, 0, size, size);
+    const rand = makeRng(4421);
+    for (let i = 0; i < 2000; i++) {
+      const v = Math.round(185 + rand() * 62);
+      ctx.fillStyle = `rgb(${v},${v},${v})`;
+      ctx.fillRect(rand() * size, rand() * size, 3, 3);
+    }
+  });
+
+  const set: PbrTextureSet = {
+    map: finalizePbrTexture(`${key}:map`, cCanvas, [repeatX, repeatY], true),
+    bumpMap: finalizePbrTexture(`${key}:bump`, bCanvas, [repeatX, repeatY], false),
+    roughnessMap: finalizePbrTexture(`${key}:rough`, rCanvas, [repeatX, repeatY], false),
+  };
+  pbrSetCache.set(key, set);
+  return set;
+}
+
+/**
+ * 8. Manicured Architectural Campus Lawn PBR
+ * Natural mowed turf stripes + subtle organic grass blade micro-grain (Revit / Lumion landscape look).
+ */
+export function getLawnPbr(repeatX = 18, repeatY = 14): PbrTextureSet {
+  const key = `pbr-lawn:${repeatX}:${repeatY}`;
+  const cached = pbrSetCache.get(key);
+  if (cached) return cached;
+
+  const size = 256;
+  const cCanvas = getOrCreateCanvas('lawn:map', size, size, (ctx) => {
+    ctx.fillStyle = '#4B8B4C';
+    ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = 'rgba(110, 178, 92, 0.22)';
+    ctx.fillRect(0, 0, size / 2, size);
+    const rand = makeRng(8821);
+    for (let i = 0; i < 4200; i++) {
+      const x = rand() * size;
+      const y = rand() * size;
+      const g = Math.round(112 + rand() * 58);
+      const r = Math.round(58 + rand() * 34);
+      const b = Math.round(52 + rand() * 28);
+      ctx.fillStyle = `rgba(${r},${g},${b},0.46)`;
+      ctx.fillRect(x, y, 1.6, 2.8);
+    }
+  });
+
+  const bCanvas = getOrCreateCanvas('lawn:bump', size, size, (ctx) => {
+    ctx.fillStyle = '#808080';
+    ctx.fillRect(0, 0, size, size);
+    const rand = makeRng(8822);
+    for (let i = 0; i < 2800; i++) {
+      const v = Math.round(80 + rand() * 110);
+      ctx.fillStyle = `rgb(${v},${v},${v})`;
+      ctx.fillRect(rand() * size, rand() * size, 2, 2);
+    }
+  });
+
+  const rCanvas = getOrCreateCanvas('lawn:rough', size, size, (ctx) => {
+    ctx.fillStyle = '#EAEAEA';
+    ctx.fillRect(0, 0, size, size);
+  });
+
+  const set: PbrTextureSet = {
+    map: finalizePbrTexture(`${key}:map`, cCanvas, [repeatX, repeatY], true),
+    bumpMap: finalizePbrTexture(`${key}:bump`, bCanvas, [repeatX, repeatY], false),
+    roughnessMap: finalizePbrTexture(`${key}:rough`, rCanvas, [repeatX, repeatY], false),
+  };
+  pbrSetCache.set(key, set);
+  return set;
+}
+
+/**
+ * 9. Architectural Concrete Paver / Sidewalk PBR
+ * Crisp 60x60 cm architectural concrete joints + fine brushed stone texture.
+ */
+export function getConcretePaverPbr(repeatX = 12, repeatY = 4): PbrTextureSet {
+  const key = `pbr-paver:${repeatX}:${repeatY}`;
+  const cached = pbrSetCache.get(key);
+  if (cached) return cached;
+
+  const size = 256;
+  const cCanvas = getOrCreateCanvas('paver:map', size, size, (ctx) => {
+    ctx.fillStyle = '#DDE3EB';
+    ctx.fillRect(0, 0, size, size);
+    const rand = makeRng(9104);
+    for (let i = 0; i < 1800; i++) {
+      const v = Math.round(180 + rand() * 58);
+      ctx.fillStyle = `rgba(${v},${v + 2},${v + 5},0.35)`;
+      ctx.fillRect(rand() * size, rand() * size, 2, 2);
+    }
+    ctx.strokeStyle = 'rgba(100,116,139,0.42)';
+    ctx.lineWidth = 2;
+    for (let p = 0; p < size; p += 64) {
+      ctx.beginPath();
+      ctx.moveTo(p, 0);
+      ctx.lineTo(p, size);
+      ctx.moveTo(0, p);
+      ctx.lineTo(size, p);
+      ctx.stroke();
+    }
+  });
+
+  const bCanvas = getOrCreateCanvas('paver:bump', size, size, (ctx) => {
+    ctx.fillStyle = '#D0D0D0';
+    ctx.fillRect(0, 0, size, size);
+    ctx.strokeStyle = '#555555';
+    ctx.lineWidth = 2.5;
+    for (let p = 0; p < size; p += 64) {
+      ctx.beginPath();
+      ctx.moveTo(p, 0);
+      ctx.lineTo(p, size);
+      ctx.moveTo(0, p);
+      ctx.lineTo(size, p);
+      ctx.stroke();
+    }
+  });
+
+  const rCanvas = getOrCreateCanvas('paver:rough', size, size, (ctx) => {
+    ctx.fillStyle = '#C8C8C8';
+    ctx.fillRect(0, 0, size, size);
+  });
+
+  const set: PbrTextureSet = {
+    map: finalizePbrTexture(`${key}:map`, cCanvas, [repeatX, repeatY], true),
+    bumpMap: finalizePbrTexture(`${key}:bump`, bCanvas, [repeatX, repeatY], false),
+    roughnessMap: finalizePbrTexture(`${key}:rough`, rCanvas, [repeatX, repeatY], false),
+  };
+  pbrSetCache.set(key, set);
+  return set;
+}

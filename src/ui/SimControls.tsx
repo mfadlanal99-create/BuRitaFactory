@@ -2,6 +2,7 @@ import { memo } from 'react';
 import {
   Camera,
   Footprints,
+  MapPin,
   Pause,
   Play,
   RotateCcw,
@@ -27,6 +28,8 @@ export const SimControls = memo(function SimControls() {
   const activeCameraPreset = useBakeryStore((s) => s.activeCameraPreset);
   const customCameraTarget = useBakeryStore((s) => s.customCameraTarget);
   const walkMode = useBakeryStore((s) => s.walkMode);
+  const dropToWalkMode = useBakeryStore((s) => s.dropToWalkMode);
+  const walkSpawnPreset = useBakeryStore((s) => s.walkSpawnPreset);
   const showcaseMode = useBakeryStore((s) => s.showcaseMode);
 
   const toggleRunning = useBakeryStore((s) => s.toggleRunning);
@@ -35,6 +38,8 @@ export const SimControls = memo(function SimControls() {
   const triggerReset = useBakeryStore((s) => s.triggerReset);
   const setCameraPreset = useBakeryStore((s) => s.setCameraPreset);
   const setWalkMode = useBakeryStore((s) => s.setWalkMode);
+  const setDropToWalkMode = useBakeryStore((s) => s.setDropToWalkMode);
+  const teleportWalk = useBakeryStore((s) => s.teleportWalk);
   const toggleShowcaseMode = useBakeryStore((s) => s.toggleShowcaseMode);
 
   return (
@@ -52,7 +57,33 @@ export const SimControls = memo(function SimControls() {
         pointerEvents: 'none',
       }}
     >
-      {/* Walk Mode hint pill */}
+      {/* Drop-to-Walk instruction pill */}
+      {dropToWalkMode && !walkMode && (
+        <div
+          className="hud-interactive panel"
+          style={{
+            padding: '5px 12px',
+            borderRadius: 999,
+            background: 'rgba(2, 132, 199, 0.96)',
+            borderColor: '#0369a1',
+            color: '#ffffff',
+            fontSize: 11.5,
+            fontWeight: 500,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            whiteSpace: 'nowrap',
+          }}
+        >
+          <MapPin size={13} />
+          <span>
+            Mode Drop to Walk — Klik area mana saja (dalam atau luar gedung) untuk berjalan dari sana ·{' '}
+            <strong>ESC</strong> batal
+          </span>
+        </div>
+      )}
+
+      {/* Walk Mode hint & indoor/outdoor quick teleport pill */}
       {walkMode && (
         <div
           className="hud-interactive panel"
@@ -67,14 +98,44 @@ export const SimControls = memo(function SimControls() {
             display: 'flex',
             alignItems: 'center',
             gap: 8,
-            whiteSpace: 'nowrap',
+            flexWrap: 'wrap',
+            justifyContent: 'center',
           }}
         >
           <Footprints size={13} />
           <span>
-            Mode Jalan Aktif — Klik layar untuk kunci kursor · <strong>WASD</strong> bergerak ·{' '}
+            Mode Jalan (Dalam & Luar) — <strong>WASD</strong> jalan · <strong>Shift</strong> lari ·{' '}
             <strong>ESC</strong> keluar
           </span>
+          <span style={{ opacity: 0.45 }}>|</span>
+          {(
+            [
+              ['produksi', 'Produksi'],
+              ['lantai2', 'Kantor Lt.2'],
+              ['plaza', 'Plaza Depan'],
+              ['gerbang', 'Gerbang'],
+              ['hvac', 'Sentral AC'],
+              ['musholah', 'Musholah'],
+            ] as const
+          ).map(([id, lbl]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => teleportWalk(id)}
+              style={{
+                padding: '2px 8px',
+                borderRadius: 999,
+                border: '1px solid rgba(255,255,255,0.35)',
+                background: walkSpawnPreset === id ? '#38BDF8' : 'rgba(255,255,255,0.12)',
+                color: walkSpawnPreset === id ? '#0F172A' : '#FFFFFF',
+                fontSize: 10.5,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              {lbl}
+            </button>
+          ))}
         </div>
       )}
 
@@ -221,7 +282,7 @@ export const SimControls = memo(function SimControls() {
 
         <div style={{ width: 1, height: 16, background: '#e2e8f0', flexShrink: 0 }} />
 
-        {/* Walk mode & Cinematic Showcase toggles */}
+        {/* Walk mode, Drop-to-Walk & Cinematic Showcase toggles */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>
           <button
             type="button"
@@ -239,6 +300,24 @@ export const SimControls = memo(function SimControls() {
           >
             <Footprints size={11} />
             <span>Walk</span>
+          </button>
+
+          <button
+            type="button"
+            className={`btn btn-sm ${dropToWalkMode ? 'btn-primary' : ''}`}
+            onClick={() => setDropToWalkMode(!dropToWalkMode)}
+            title="Drop to Walk — Klik area mana saja untuk mulai berjalan dari sana"
+            style={{
+              borderRadius: 999,
+              padding: '3px 6px',
+              gap: 3,
+              fontSize: 10,
+              fontWeight: 600,
+              flexShrink: 0,
+            }}
+          >
+            <MapPin size={11} />
+            <span>Drop</span>
           </button>
 
           <button

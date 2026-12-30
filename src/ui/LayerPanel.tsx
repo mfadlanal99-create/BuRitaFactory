@@ -62,12 +62,14 @@ const LAYER_GROUPS: { title: string; items: LayerItem[] }[] = [
 export const LayerPanel = memo(function LayerPanel() {
   const layers = useBakeryStore((s) => s.layers);
   const cutaway = useBakeryStore((s) => s.cutaway);
+  const amenityFloorView = useBakeryStore((s) => s.amenityFloorView);
   const layerPanelOpen = useBakeryStore((s) => s.layerPanelOpen);
   const gmpCheckResult = useBakeryStore((s) => s.gmpCheckResult);
   const stationSearchQuery = useBakeryStore((s) => s.stationSearchQuery);
   const soundEnabled = useBakeryStore((s) => s.soundEnabled);
   const toggleLayer = useBakeryStore((s) => s.toggleLayer);
   const toggleCutaway = useBakeryStore((s) => s.toggleCutaway);
+  const setAmenityFloorView = useBakeryStore((s) => s.setAmenityFloorView);
   const setLayerPanelOpen = useBakeryStore((s) => s.setLayerPanelOpen);
   const setGmpCheckResult = useBakeryStore((s) => s.setGmpCheckResult);
   const setActiveModal = useBakeryStore((s) => s.setActiveModal);
@@ -299,7 +301,7 @@ export const LayerPanel = memo(function LayerPanel() {
           style={{
             width: '100%',
             justifyContent: 'space-between',
-            marginBottom: 8,
+            marginBottom: cutaway ? 8 : 6,
             padding: '6px 9px',
             fontWeight: 600,
           }}
@@ -315,6 +317,63 @@ export const LayerPanel = memo(function LayerPanel() {
             {cutaway ? 'ON' : 'OFF'}
           </span>
         </button>
+
+        {/* Floor 1 / Floor 2 Selector when Potong Atap/Dinding is OFF */}
+        {!cutaway && (
+          <div
+            style={{
+              marginBottom: 8,
+              padding: '6px 8px',
+              borderRadius: 7,
+              background: '#f8fafc',
+              border: '1px solid #e2e8f0',
+            }}
+          >
+            <div
+              style={{
+                fontSize: 10,
+                fontWeight: 700,
+                color: '#475569',
+                textTransform: 'uppercase',
+                letterSpacing: '0.03em',
+                marginBottom: 5,
+              }}
+            >
+              Tampilan Lantai Kantor
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 4 }}>
+              {(
+                [
+                  ['full', 'Utuh'],
+                  ['floor1', 'Lantai 1'],
+                  ['floor2', 'Lantai 2'],
+                ] as const
+              ).map(([id, label]) => {
+                const active = amenityFloorView === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`btn btn-sm ${active ? 'btn-primary' : 'btn-ghost'}`}
+                    onClick={() => {
+                      if (soundEnabled) playUiClick();
+                      setAmenityFloorView(id);
+                    }}
+                    style={{
+                      padding: '4px 4px',
+                      fontSize: 10.5,
+                      fontWeight: active ? 700 : 500,
+                      justifyContent: 'center',
+                      borderRadius: 6,
+                    }}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Cross-check GMP button */}
         <button

@@ -135,7 +135,8 @@ export function FinalProoferMachine({ station, state, cutaway }: MachineModelPro
 }
 
 const OVEN_WINDOW_XS = [-2.55, -0.95, 1.85];
-const OVEN_BURNER_XS = [-3.3, -2.0, -0.7, 0.7, 2.0, 3.3];
+const OVEN_BURNER_XS = [-4.8, -3.2, -1.6, 1.6, 3.2, 4.8];
+const OVEN_SEAM_XS = [-6.25, -3.75, -1.25, 1.25, 3.75, 6.25];
 const SPROCKET_TEETH_ANGLES = [0, 0.785, 1.57, 2.356];
 
 /**
@@ -324,43 +325,111 @@ export function TunnelOvenMachine({ station, state, cutaway }: MachineModelProps
         <>
           <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS} position={[0, 1.15, wz / 2 - 0.12]} scale={[lx - 0.5, hy - 0.72, 0.2]} castShadow />
           <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_BRIGHT} position={[0, hy - 0.04, 0]} scale={[lx - 0.4, 0.14, wz]} castShadow />
+          {/* Vertical modular insulated panel expansion seams every 2.5 m along front & roof */}
+          {OVEN_SEAM_XS.map((sx) => (
+            <group key={`seam-f-${sx}`} position={[sx, 0, 0]}>
+              <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_DARK} position={[0, 1.15, wz / 2 - 0.01]} scale={[0.045, hy - 0.7, 0.025]} />
+              <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_DARK} position={[0, hy + 0.035, 0]} scale={[0.05, 0.022, wz + 0.02]} />
+            </group>
+          ))}
         </>
       )}
+      {/* Rear modular panel expansion seams every 2.5 m (always visible) */}
+      {OVEN_SEAM_XS.map((sx) => (
+        <mesh key={`seam-b-${sx}`} geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_DARK} position={[sx, 1.15, -wz / 2 + 0.01]} scale={[0.045, hy - 0.7, 0.025]} />
+      ))}
+      {/* Top longitudinal gas-burner supply manifold pipe with vertical injectors & pressure gauges */}
+      <group position={[0, hy + 0.26, 0.22]}>
+        {/* Longitudinal gas supply header pipe (safety yellow gas line) */}
+        <mesh geometry={GEO_UNIT_CYL} material={MAT_SAFETY_YELLOW} rotation={[0, 0, Math.PI / 2]} scale={[0.09, lx - 2.2, 0.09]} castShadow />
+        {/* Brushed stainless pipe support stanchions */}
+        {[-5.2, -2.4, 2.4, 5.2].map((px) => (
+          <mesh key={`sup-${px}`} geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_DARK} position={[px, -0.12, 0]} scale={[0.06, 0.22, 0.14]} />
+        ))}
+        {/* Vertical burner injector drop pipes, solenoid valves & pressure gauges along crown */}
+        {OVEN_BURNER_XS.map((bx) => (
+          <group key={`inj-${bx}`} position={[bx, -0.14, 0]}>
+            <mesh geometry={GEO_UNIT_CYL_LOW} material={MAT_STAINLESS_BRIGHT} scale={[0.055, 0.24, 0.055]} />
+            <mesh geometry={GEO_UNIT_CYL_LOW} material={MAT_STAINLESS_DARK} position={[0, -0.1, 0]} scale={[0.11, 0.035, 0.11]} />
+            <mesh geometry={GEO_UNIT_BOX} material={MAT_CONTROL_PANEL} position={[0, 0.04, 0.06]} scale={[0.09, 0.08, 0.08]} />
+            {/* Burner zone pressure gauge */}
+            <mesh geometry={GEO_UNIT_CYL_LOW} material={MAT_BRASS} position={[0.08, 0.08, 0.04]} scale={[0.02, 0.08, 0.02]} />
+            <mesh geometry={GEO_UNIT_CYL} material={MAT_STAINLESS_BRIGHT} position={[0.08, 0.14, 0.04]} rotation={[Math.PI / 2, 0, 0]} scale={[0.11, 0.035, 0.11]} />
+            <mesh geometry={GEO_UNIT_CYL} material={MAT_PRESSURE_DIAL} position={[0.08, 0.14, 0.06]} rotation={[Math.PI / 2, 0, 0]} scale={[0.085, 0.01, 0.085]} />
+          </group>
+        ))}
+        {/* Main red gas shutoff valve wheel */}
+        <mesh position={[-lx * 0.36, 0.11, 0.06]} material={MAT_SAFETY_RED}>
+          <torusGeometry args={[0.1, 0.018, 8, 16]} />
+        </mesh>
+      </group>
       {/* Cutaway glass strip along front */}
       {cutaway && (
         <mesh geometry={GEO_UNIT_BOX} material={MAT_POLYCARBONATE} position={[0, 1.15, wz / 2 - 0.04]} scale={[lx - 0.6, 0.64, 0.03]} />
       )}
-      {/* 3 illuminated side inspection viewing windows along operator side (+Z) */}
+      {/* 3 heavy hinged inspection doors with glowing viewports & stainless cam-latches */}
       {OVEN_WINDOW_XS.map((wx) => (
-        <group key={wx} position={[wx, 1.16, wz / 2 + 0.005]}>
-          {/* Dark stainless outer bezel */}
-          <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_DARK} scale={[0.92, 0.44, 0.05]} />
+        <group key={wx} position={[wx, 1.16, wz / 2 + 0.01]}>
+          {/* Heavy insulated stainless door leaf */}
+          <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_BRIGHT} scale={[1.04, 0.56, 0.055]} castShadow />
+          {/* Dark stainless viewport bezel */}
+          <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_DARK} position={[0, 0.02, 0.024]} scale={[0.82, 0.36, 0.03]} />
           {/* Warm amber illuminated glass pane */}
-          <mesh geometry={GEO_UNIT_BOX} material={MAT_OVEN_WINDOW_GLOW} position={[0, 0, 0.018]} scale={[0.8, 0.32, 0.02]} />
-          {/* Handle latch */}
-          <mesh geometry={GEO_UNIT_CYL_LOW} material={MAT_STAINLESS_BRIGHT} position={[0.42, 0, 0.04]} scale={[0.022, 0.14, 0.022]} />
+          <mesh geometry={GEO_UNIT_BOX} material={MAT_OVEN_WINDOW_GLOW} position={[0, 0.02, 0.036]} scale={[0.72, 0.26, 0.016]} />
+          {/* Twin heavy strap hinges on left side */}
+          <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_DARK} position={[-0.49, 0.16, 0.035]} scale={[0.12, 0.05, 0.03]} />
+          <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_DARK} position={[-0.49, -0.16, 0.035]} scale={[0.12, 0.05, 0.03]} />
+          {/* Heavy vertical stainless cam-latch handle on right side */}
+          <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_DARK} position={[0.45, 0, 0.045]} scale={[0.055, 0.18, 0.04]} />
+          <mesh geometry={GEO_UNIT_CYL_LOW} material={MAT_STAINLESS_BRIGHT} position={[0.45, 0.08, 0.085]} scale={[0.024, 0.18, 0.024]} />
         </group>
       ))}
       {/* Digital PID Temperature Readout Plate on Grey-zone operator side (+Z) */}
-      <OvenPidPlate position={[-lx * 0.18, 1.56, wz / 2 + 0.04]} />
-      {/* Kill-Step Wall flange collar right at X=36 (local x=0) */}
+      <OvenPidPlate position={[-lx * 0.18, 1.56, wz / 2 + 0.05]} />
+      {/* Kill-Step Wall flange collar right at X=52 (local x=0) */}
       <mesh geometry={GEO_UNIT_BOX} material={MAT_KILL_STEP_RED} position={[0, hy / 2 + 0.05, 0]} scale={[0.24, hy + 0.24, wz + 0.22]} />
       <mesh geometry={GEO_UNIT_BOX} material={MAT_SAFETY_YELLOW} position={[0.14, hy / 2 + 0.05, 0]} scale={[0.04, hy + 0.2, wz + 0.18]} />
       <mesh geometry={GEO_UNIT_BOX} material={MAT_SAFETY_YELLOW} position={[-0.14, hy / 2 + 0.05, 0]} scale={[0.04, hy + 0.2, wz + 0.18]} />
-      {/* Dual chimney exhaust flues */}
-      <mesh geometry={GEO_UNIT_CYL} material={MAT_STAINLESS_DARK} position={[-2.8, hy + flueHeight / 2 - 0.1, -0.35]} scale={[0.38, flueHeight, 0.38]} castShadow />
-      <mesh geometry={GEO_UNIT_CYL} material={MAT_STAINLESS_DARK} position={[2.8, hy + flueHeight / 2 - 0.1, -0.35]} scale={[0.34, flueHeight, 0.34]} castShadow />
-      {/* Exhaust hoods at both mouths */}
-      <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS} position={[-lx / 2 + 0.4, hy + 0.18, 0]} scale={[0.9, 0.32, wz + 0.1]} />
-      <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS} position={[lx / 2 - 0.4, hy + 0.18, 0]} scale={[0.9, 0.32, wz + 0.1]} />
+      {/* Twin insulated roof flue stacks with flanged base collars & thermal expansion bands */}
+      {([-2.8, 2.8] as const).map((fx, i) => {
+        const d = i === 0 ? 0.42 : 0.38;
+        return (
+          <group key={fx} position={[fx, hy, -0.35]}>
+            {/* Insulated base collar flange */}
+            <mesh geometry={GEO_UNIT_CYL} material={MAT_STAINLESS_BRIGHT} position={[0, 0.12, 0]} scale={[d + 0.16, 0.22, d + 0.16]} />
+            {/* Main insulated cylindrical flue stack */}
+            <mesh geometry={GEO_UNIT_CYL} material={MAT_STAINLESS_DARK} position={[0, flueHeight / 2 - 0.05, 0]} scale={[d, flueHeight, d]} castShadow />
+            {/* Stainless expansion joint bands */}
+            <mesh geometry={GEO_UNIT_CYL} material={MAT_STAINLESS_BRIGHT} position={[0, 1.15, 0]} scale={[d + 0.05, 0.08, d + 0.05]} />
+            <mesh geometry={GEO_UNIT_CYL} material={MAT_STAINLESS_BRIGHT} position={[0, 2.2, 0]} scale={[d + 0.05, 0.08, d + 0.05]} />
+          </group>
+        );
+      })}
+      {/* Dual insulated tapered exhaust hoods at mouths with damper levers */}
+      {([-1, 1] as const).map((side) => (
+        <group key={`hood-${side}`} position={[side * (lx / 2 - 0.48), hy + 0.24, 0]}>
+          {/* Lower hood skirt */}
+          <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS} position={[0, -0.1, 0]} scale={[0.96, 0.18, wz + 0.14]} castShadow />
+          {/* Tapered pyramidal exhaust transition */}
+          <mesh position={[0, 0.14, 0]} rotation={[0, Math.PI / 4, 0]} material={MAT_STAINLESS_BRIGHT} castShadow>
+            <cylinderGeometry args={[0.32, 0.72, 0.32, 4]} />
+          </mesh>
+          {/* Upper exhaust duct stub */}
+          <mesh geometry={GEO_UNIT_CYL} material={MAT_STAINLESS_DARK} position={[0, 0.42, 0]} scale={[0.36, 0.32, 0.36]} />
+          {/* Damper quadrant & manual adjustment lever on +Z operator side */}
+          <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_DARK} position={[0, 0.38, 0.22]} scale={[0.16, 0.12, 0.03]} />
+          <mesh geometry={GEO_UNIT_BOX} material={MAT_SAFETY_RED} position={[0.08, 0.42, 0.25]} rotation={[0, 0, -0.5]} scale={[0.2, 0.028, 0.025]} />
+        </group>
+      ))}
       <ControlPanel position={[-lx * 0.38, 1.15, wz / 2 + 0.06]} state={state} scale={0.95} />
     </group>
   );
 }
 
 const STEAMER_PUFF_COUNT = 14;
-const STEAM_DROP_XS = [-2.6, -1.3, 1.3, 2.6];
-const STEAMER_WINDOW_XS = [-1.75, 1.55];
+const STEAM_DROP_XS = [-3.2, -1.6, 1.6, 3.2];
+const STEAMER_WINDOW_XS = [-2.2, 2.2];
+const STEAMER_SEAM_XS = [-3.8, -1.9, 1.9, 3.8];
 
 /**
  * 15. Tunnel Steamer Pass-Through (B7) — straddles X=36 with multi-puff volumetric-look
@@ -434,17 +503,28 @@ export function TunnelSteamerMachine({ station, state, cutaway }: MachineModelPr
       {/* Stainless internal steam manifold pipes */}
       <mesh geometry={GEO_UNIT_CYL_LOW} material={MAT_STEAM_PIPE} position={[0, 1.48, -0.25]} rotation={[0, 0, Math.PI / 2]} scale={[0.075, lx - 0.7, 0.075]} />
       <mesh geometry={GEO_UNIT_CYL_LOW} material={MAT_STEAM_PIPE} position={[0, 1.48, 0.25]} rotation={[0, 0, Math.PI / 2]} scale={[0.075, lx - 0.7, 0.075]} />
-      {/* External stainless steam header pipe + drops + isolation valve */}
-      <group position={[0, hy + 0.26, -wz * 0.36]}>
-        <mesh geometry={GEO_UNIT_CYL} material={MAT_STAINLESS_BRIGHT} rotation={[0, 0, Math.PI / 2]} scale={[0.1, lx - 1.2, 0.1]} />
+      {/* External stainless steam distribution header pipe + control valves + pressure gauges */}
+      <group position={[0, hy + 0.34, -wz * 0.24]}>
+        <mesh geometry={GEO_UNIT_CYL} material={MAT_STAINLESS_BRIGHT} rotation={[0, 0, Math.PI / 2]} scale={[0.11, lx - 1.4, 0.11]} castShadow />
         {STEAM_DROP_XS.map((dx) => (
           <group key={dx} position={[dx, -0.18, 0]}>
-            <mesh geometry={GEO_UNIT_CYL_LOW} material={MAT_STEAM_PIPE} scale={[0.055, 0.34, 0.055]} />
-            <mesh geometry={GEO_UNIT_CYL_LOW} material={MAT_STAINLESS_DARK} position={[0, 0.16, 0]} scale={[0.11, 0.04, 0.11]} />
+            <mesh geometry={GEO_UNIT_CYL_LOW} material={MAT_STEAM_PIPE} scale={[0.058, 0.36, 0.058]} />
+            <mesh geometry={GEO_UNIT_CYL_LOW} material={MAT_STAINLESS_DARK} position={[0, 0.16, 0]} scale={[0.12, 0.04, 0.12]} />
+            {/* Pneumatic/manual globe control valve on each drop */}
+            <mesh geometry={GEO_UNIT_CYL_LOW} material={MAT_BRASS} position={[0, 0.02, 0.06]} rotation={[Math.PI / 2, 0, 0]} scale={[0.045, 0.08, 0.045]} />
+            <mesh position={[0, 0.02, 0.11]} material={MAT_SAFETY_RED}>
+              <torusGeometry args={[0.065, 0.013, 8, 14]} />
+            </mesh>
           </group>
         ))}
-        {/* Red manual steam isolation handwheel */}
-        <mesh rotation={[0, 0, 0]} position={[-lx * 0.28, 0.12, 0.08]} material={MAT_SAFETY_RED}>
+        {/* Secondary crown pressure gauge on east zone */}
+        <group position={[lx * 0.24, 0.15, 0.04]}>
+          <mesh geometry={GEO_UNIT_CYL_LOW} material={MAT_BRASS} position={[0, -0.08, 0]} scale={[0.024, 0.1, 0.024]} />
+          <mesh geometry={GEO_UNIT_CYL} material={MAT_STAINLESS_BRIGHT} rotation={[Math.PI / 2, 0, 0]} scale={[0.14, 0.045, 0.14]} />
+          <mesh geometry={GEO_UNIT_CYL} material={MAT_PRESSURE_DIAL} rotation={[Math.PI / 2, 0, 0]} position={[0, 0, 0.024]} scale={[0.11, 0.01, 0.11]} />
+        </group>
+        {/* Main red manual steam isolation handwheel */}
+        <mesh position={[-lx * 0.28, 0.12, 0.08]} material={MAT_SAFETY_RED}>
           <torusGeometry args={[0.11, 0.018, 8, 16]} />
         </mesh>
       </group>
@@ -464,30 +544,53 @@ export function TunnelSteamerMachine({ station, state, cutaway }: MachineModelPr
       {!cutaway && (
         <>
           <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS} position={[0, 1.24, wz / 2 - 0.1]} scale={[lx - 0.42, hy - 0.7, 0.16]} castShadow />
-          <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_BRIGHT} position={[0, hy - 0.05, 0]} scale={[lx - 0.35, 0.12, wz]} castShadow />
+          {/* Heavy-gauge sloped condensate-drip pitched stainless hood roof */}
+          <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_BRIGHT} position={[0, hy - 0.02, -wz * 0.25]} rotation={[-0.22, 0, 0]} scale={[lx - 0.36, 0.08, wz * 0.54]} castShadow />
+          <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_BRIGHT} position={[0, hy - 0.02, wz * 0.25]} rotation={[0.22, 0, 0]} scale={[lx - 0.36, 0.08, wz * 0.54]} castShadow />
+          {/* Central ridge cap */}
+          <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_DARK} position={[0, hy + 0.075, 0]} scale={[lx - 0.34, 0.045, 0.14]} />
+          {/* Vertical panel seams along front wall */}
+          {STEAMER_SEAM_XS.map((sx) => (
+            <mesh key={`st-seam-${sx}`} geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_DARK} position={[sx, 1.24, wz / 2 - 0.01]} scale={[0.04, hy - 0.68, 0.025]} />
+          ))}
         </>
       )}
       {cutaway && (
         <mesh geometry={GEO_UNIT_BOX} material={MAT_POLYCARBONATE} position={[0, 1.24, wz / 2 - 0.03]} scale={[lx - 0.5, 0.68, 0.03]} />
       )}
-      {/* Illuminated internal steam-chamber inspection windows along operator side (+Z) */}
+      {/* Heavy clamped side inspection hatches with glowing steam-chamber viewports */}
       {STEAMER_WINDOW_XS.map((wx) => (
-        <group key={wx} position={[wx, 1.22, wz / 2 + 0.005]}>
-          <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_DARK} scale={[0.92, 0.44, 0.05]} />
-          <mesh geometry={GEO_UNIT_BOX} material={MAT_STEAMER_WINDOW_GLOW} position={[0, 0, 0.018]} scale={[0.8, 0.32, 0.02]} />
-          <mesh geometry={GEO_UNIT_CYL_LOW} material={MAT_STAINLESS_BRIGHT} position={[0.42, 0, 0.04]} scale={[0.022, 0.14, 0.022]} />
+        <group key={wx} position={[wx, 1.22, wz / 2 + 0.01]}>
+          <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_BRIGHT} scale={[1.04, 0.54, 0.05]} castShadow />
+          <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_DARK} position={[0, 0.02, 0.022]} scale={[0.84, 0.34, 0.028]} />
+          <mesh geometry={GEO_UNIT_BOX} material={MAT_STEAMER_WINDOW_GLOW} position={[0, 0.02, 0.034]} scale={[0.74, 0.25, 0.016]} />
+          {/* Twin stainless hinges (left) & star-knob cam clamps (right) */}
+          <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_DARK} position={[-0.49, 0.14, 0.032]} scale={[0.1, 0.045, 0.03]} />
+          <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_DARK} position={[-0.49, -0.14, 0.032]} scale={[0.1, 0.045, 0.03]} />
+          <mesh geometry={GEO_UNIT_CYL_LOW} material={MAT_STAINLESS_BRIGHT} position={[0.46, 0.12, 0.048]} rotation={[Math.PI / 2, 0, 0]} scale={[0.042, 0.04, 0.042]} />
+          <mesh geometry={GEO_UNIT_CYL_LOW} material={MAT_STAINLESS_BRIGHT} position={[0.46, -0.12, 0.048]} rotation={[Math.PI / 2, 0, 0]} scale={[0.042, 0.04, 0.042]} />
         </group>
       ))}
       {/* Subtle warm-white/cyan steam chamber light strips at both mouths */}
       <mesh geometry={GEO_UNIT_BOX} material={MAT_STEAMER_WINDOW_GLOW} position={[-lx / 2 + 0.28, 1.36, 0]} scale={[0.04, 0.06, wz * 0.54]} />
       <mesh geometry={GEO_UNIT_BOX} material={MAT_STEAMER_WINDOW_GLOW} position={[lx / 2 - 0.28, 1.36, 0]} scale={[0.04, 0.06, wz * 0.54]} />
-      {/* Kill-Step collar at X=36 */}
+      {/* Kill-Step collar at X=52 */}
       <mesh geometry={GEO_UNIT_BOX} material={MAT_KILL_STEP_RED} position={[0, hy / 2 + 0.05, 0]} scale={[0.24, hy + 0.24, wz + 0.22]} />
       <mesh geometry={GEO_UNIT_BOX} material={MAT_SAFETY_YELLOW} position={[0.14, hy / 2 + 0.05, 0]} scale={[0.04, hy + 0.2, wz + 0.18]} />
       <mesh geometry={GEO_UNIT_BOX} material={MAT_SAFETY_YELLOW} position={[-0.14, hy / 2 + 0.05, 0]} scale={[0.04, hy + 0.2, wz + 0.18]} />
-      {/* Exhaust hoods & steam chimney */}
-      <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS} position={[-lx / 2 + 0.45, hy + 0.16, 0]} scale={[0.88, 0.28, wz + 0.1]} />
-      <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS} position={[lx / 2 - 0.45, hy + 0.16, 0]} scale={[0.88, 0.28, wz + 0.1]} />
+      {/* Insulated steam-curtain entry/exit shrouds + tapered exhaust hoods */}
+      {([-1, 1] as const).map((side) => (
+        <group key={`shroud-${side}`} position={[side * (lx / 2 - 0.42), 0, 0]}>
+          {/* Tapered overhead steam-capture hood */}
+          <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS} position={[0, hy + 0.14, 0]} scale={[0.88, 0.24, wz + 0.12]} castShadow />
+          <mesh position={[0, hy + 0.36, 0]} rotation={[0, Math.PI / 4, 0]} material={MAT_STAINLESS_BRIGHT}>
+            <cylinderGeometry args={[0.24, 0.56, 0.24, 4]} />
+          </mesh>
+          {/* Steam-curtain baffle shroud framing the mouth */}
+          <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_DARK} position={[side * 0.32, 1.48, 0]} scale={[0.12, 0.34, wz * 0.72]} />
+          <mesh geometry={GEO_UNIT_BOX} material={MAT_POLYCARBONATE} position={[side * 0.36, 1.18, 0]} scale={[0.025, 0.36, wz * 0.62]} />
+        </group>
+      ))}
       <mesh geometry={GEO_UNIT_CYL} material={MAT_STAINLESS_DARK} position={[0, hy + flueHeight / 2 - 0.08, -0.3]} scale={[0.36, flueHeight, 0.36]} castShadow />
       {/* Instanced volumetric rising steam plumes (1 draw call for all 14 puffs) */}
       <instancedMesh
@@ -503,23 +606,47 @@ export function TunnelSteamerMachine({ station, state, cutaway }: MachineModelPr
   );
 }
 
-const FRAME_RIB_ANGLES = [0, Math.PI / 3, (2 * Math.PI) / 3, Math.PI, (4 * Math.PI) / 3, (5 * Math.PI) / 3];
+const FRAME_RIB_ANGLES = [0, Math.PI / 4, Math.PI / 2, (3 * Math.PI) / 4, Math.PI, (5 * Math.PI) / 4, (3 * Math.PI) / 2, (7 * Math.PI) / 4];
 const FAN_BLADE_ANGLES = [0, 1.256, 2.513, 3.77, 5.026];
+const SPIRAL_TIER_FRACS = [0.22, 0.4, 0.58, 0.76, 0.94];
 
 /**
- * 16. Spiral Cooler (R12) — structural stainless frame ribs, spinning central drum core,
- * rotating helical belt, and top multi-blade evaporator fan behind protective grille.
+ * 16. Spiral Cooler (R12, Ø4.5 m, H 4.8 m) — heavy stainless structural corner columns,
+ *     multi-tier stainless spiral lattice cage, individual tiered mesh-belt flights with
+ *     baked bread loaves riding up the spiral, and upper stainless evaporator fan plenum
+ *     with curved return-air duct elbows.
  */
 export function SpiralCoolerMachine({ station, state, cutaway }: MachineModelProps) {
   const [lx, wz, hy] = station.size;
-  const r = Math.min(lx, wz) * 0.46;
+  const r = Math.min(lx, wz) * 0.44;
   const helixRef = useRef<THREE.Group>(null);
   const topFanRef = useRef<THREE.Group>(null);
 
   const helixGeo = useMemo(() => {
-    const pts = createRoundedHelixPoints(r * 0.72, hy * 0.74, 5, 110);
+    const pts = createRoundedHelixPoints(r * 0.72, hy * 0.72, 5, 110);
     const curve = new THREE.CatmullRomCurve3(pts);
-    return new THREE.TubeGeometry(curve, 110, 0.14, 8, false);
+    return new THREE.TubeGeometry(curve, 110, 0.13, 8, false);
+  }, [r, hy]);
+
+  // Tiered mesh-belt flights & bread loaves distributed along the ascending spiral
+  const spiralFlights = useMemo(() => {
+    const items: Array<{ x: number; y: number; z: number; rotY: number; hasLoaf: boolean }> = [];
+    const count = 30;
+    const turns = 5;
+    const trackR = r * 0.72;
+    const trackH = hy * 0.72;
+    for (let i = 0; i < count; i++) {
+      const t = i / (count - 1);
+      const ang = t * turns * Math.PI * 2;
+      items.push({
+        x: Math.cos(ang) * trackR,
+        y: 0.42 + t * trackH,
+        z: Math.sin(ang) * trackR,
+        rotY: -ang,
+        hasLoaf: i % 1 === 0,
+      });
+    }
+    return items;
   }, [r, hy]);
 
   useEffect(() => {
@@ -536,65 +663,98 @@ export function SpiralCoolerMachine({ station, state, cutaway }: MachineModelPro
     }
   });
 
+  const colOffset = r * 0.92;
+
   return (
     <group>
-      <mesh geometry={GEO_UNIT_CYL} material={MAT_DIAMOND_PLATE} position={[0, 0.08, 0]} scale={[r * 2.08, 0.16, r * 2.08]} receiveShadow />
-      {/* Structural stainless vertical frame ribs around perimeter */}
+      {/* Diamond-tread stainless circular floor deck */}
+      <mesh geometry={GEO_UNIT_CYL} material={MAT_DIAMOND_PLATE} position={[0, 0.08, 0]} scale={[r * 2.16, 0.16, r * 2.16]} receiveShadow />
+      {/* 4 heavy stainless structural corner columns with bolted baseplates */}
+      {([-1, 1] as const).map((sx) =>
+        ([-1, 1] as const).map((sz) => (
+          <group key={`col-${sx}-${sz}`} position={[sx * colOffset, 0, sz * colOffset]}>
+            <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_DARK} position={[0, 0.05, 0]} scale={[0.26, 0.06, 0.26]} />
+            <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS} position={[0, hy * 0.48, 0]} scale={[0.13, hy * 0.94, 0.13]} castShadow />
+          </group>
+        ))
+      )}
+      {/* Multi-tier stainless spiral lattice cage: 8 vertical ribs + 5 horizontal tier rings */}
       {FRAME_RIB_ANGLES.map((ang) => (
         <mesh
           key={ang}
           geometry={GEO_UNIT_BOX}
           material={MAT_STAINLESS_DARK}
-          position={[Math.cos(ang) * (r + 0.03), hy / 2, Math.sin(ang) * (r + 0.03)]}
+          position={[Math.cos(ang) * (r + 0.04), hy * 0.47, Math.sin(ang) * (r + 0.04)]}
           rotation={[0, -ang, 0]}
-          scale={[0.06, hy - 0.16, 0.06]}
+          scale={[0.055, hy * 0.88, 0.055]}
         />
       ))}
-      {/* Structural stainless top & mid perimeter ring flanges */}
-      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, hy - 0.08, 0]} material={MAT_STAINLESS_DARK}>
-        <torusGeometry args={[r + 0.02, 0.035, 8, 28]} />
-      </mesh>
-      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, hy * 0.5, 0]} material={MAT_STAINLESS}>
-        <torusGeometry args={[r + 0.02, 0.024, 8, 28]} />
-      </mesh>
-      {/* Spinning central drum core + drive cage bars + helical belt */}
+      {SPIRAL_TIER_FRACS.map((frac) => (
+        <mesh key={frac} rotation={[Math.PI / 2, 0, 0]} position={[0, hy * frac, 0]} material={MAT_STAINLESS}>
+          <torusGeometry args={[r + 0.04, 0.026, 8, 32]} />
+        </mesh>
+      ))}
+      {/* Spinning central drum core + drive cage bars + tiered mesh-belt flights + bread loaves */}
       <group ref={helixRef} position={[0, 0, 0]} userData={DYNAMIC_USER_DATA}>
-        <mesh geometry={GEO_UNIT_CYL} material={MAT_STAINLESS_DARK} position={[0, hy * 0.48, 0]} scale={[r * 0.56, hy * 0.88, r * 0.56]} castShadow />
+        <mesh geometry={GEO_UNIT_CYL} material={MAT_STAINLESS_DARK} position={[0, hy * 0.46, 0]} scale={[r * 0.56, hy * 0.84, r * 0.56]} castShadow />
         {/* Vertical drive cage bars on central drum so rotation is unmistakable */}
         {FRAME_RIB_ANGLES.map((ang) => (
           <mesh
             key={ang}
             geometry={GEO_UNIT_BOX}
             material={MAT_STAINLESS_BRIGHT}
-            position={[Math.cos(ang) * (r * 0.3), hy * 0.48, Math.sin(ang) * (r * 0.3)]}
+            position={[Math.cos(ang) * (r * 0.3), hy * 0.46, Math.sin(ang) * (r * 0.3)]}
             rotation={[0, -ang, 0]}
-            scale={[0.04, hy * 0.84, 0.03]}
+            scale={[0.04, hy * 0.8, 0.03]}
           />
         ))}
+        {/* Helical stainless rail core */}
         <group position={[0, 0.42, 0]}>
           <mesh geometry={helixGeo} material={MAT_STAINLESS_BRIGHT} />
         </group>
+        {/* Individual tiered mesh-belt flights with baked bread loaves riding up the spiral */}
+        {spiralFlights.map((f, idx) => (
+          <group key={idx} position={[f.x, f.y, f.z]} rotation={[0, f.rotY, 0]}>
+            <mesh geometry={GEO_UNIT_BOX} material={MAT_MESH_BELT} scale={[0.56, 0.035, 0.34]} />
+            {f.hasLoaf && (
+              <mesh geometry={GEO_UNIT_BOX} material={MAT_BREAD_BAKED} position={[0, 0.08, 0]} scale={[0.26, 0.11, 0.18]} />
+            )}
+          </group>
+        ))}
       </group>
       {/* Outer translucent drum shell (half-open on cutaway) */}
-      <mesh position={[0, hy / 2, 0]} material={MAT_PROOFER_GLASS}>
+      <mesh position={[0, hy * 0.47, 0]} material={MAT_PROOFER_GLASS}>
         <cylinderGeometry
-          args={[r, r, hy - 0.16, 28, 1, true, cutaway ? Math.PI * 0.35 : 0, cutaway ? Math.PI * 1.3 : Math.PI * 2]}
+          args={[r, r, hy * 0.86, 28, 1, true, cutaway ? Math.PI * 0.35 : 0, cutaway ? Math.PI * 1.3 : Math.PI * 2]}
         />
       </mesh>
-      {/* Top HEPA plenum & rotating multi-blade evaporator fan behind protective grille */}
+      {/* Upper stainless evaporator fan plenum with curved return-air duct elbows */}
       {!cutaway && (
-        <mesh geometry={GEO_UNIT_CYL} material={MAT_STAINLESS} position={[0, hy - 0.08, 0]} scale={[r * 2.04, 0.16, r * 2.04]} castShadow />
+        <mesh geometry={GEO_UNIT_CYL} material={MAT_STAINLESS} position={[0, hy - 0.18, 0]} scale={[r * 2.08, 0.24, r * 2.08]} castShadow />
       )}
-      <group position={[0, hy + 0.02, 0]}>
+      {/* Twin curved stainless return-air duct elbows arching from upper plenum down into tower */}
+      {([-1, 1] as const).map((side) => (
+        <group key={`duct-${side}`} position={[side * (r * 0.88), hy - 0.24, 0]}>
+          {/* Horizontal upper takeoff from plenum */}
+          <mesh geometry={GEO_UNIT_CYL_LOW} material={MAT_STAINLESS_BRIGHT} position={[-side * 0.22, 0.18, 0]} rotation={[0, 0, Math.PI / 2]} scale={[0.28, 0.56, 0.28]} />
+          {/* Curved elbow knee */}
+          <mesh geometry={GEO_UNIT_SPHERE} material={MAT_STAINLESS_BRIGHT} position={[side * 0.08, 0.16, 0]} scale={[0.3, 0.3, 0.3]} />
+          {/* Vertical return-air downcomer duct */}
+          <mesh geometry={GEO_UNIT_CYL_LOW} material={MAT_STAINLESS} position={[side * 0.12, -0.58, 0]} scale={[0.26, 1.4, 0.26]} />
+          {/* Lower diffuser plenum collar */}
+          <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_DARK} position={[side * 0.02, -1.24, 0]} scale={[0.34, 0.22, 0.42]} />
+        </group>
+      ))}
+      <group position={[0, hy - 0.02, 0]}>
         {/* Fan shroud ring */}
         <mesh rotation={[Math.PI / 2, 0, 0]} material={MAT_STAINLESS_DARK}>
-          <torusGeometry args={[r * 0.52, 0.045, 8, 24]} />
+          <torusGeometry args={[r * 0.52, 0.055, 8, 24]} />
         </mesh>
         {/* Cool status glow under fan */}
         <mesh geometry={GEO_UNIT_CYL} material={MAT_COOL_LED} position={[0, -0.04, 0]} scale={[r * 0.92, 0.025, r * 0.92]} />
         {/* Rotating 5-blade impeller */}
         <group ref={topFanRef} position={[0, 0.0, 0]} userData={DYNAMIC_USER_DATA}>
-          <mesh geometry={GEO_UNIT_CYL_LOW} material={MAT_CONTROL_PANEL} scale={[0.2, 0.06, 0.2]} />
+          <mesh geometry={GEO_UNIT_CYL_LOW} material={MAT_CONTROL_PANEL} scale={[0.22, 0.06, 0.22]} />
           {FAN_BLADE_ANGLES.map((ang) => (
             <mesh
               key={ang}
@@ -607,18 +767,18 @@ export function SpiralCoolerMachine({ station, state, cutaway }: MachineModelPro
           ))}
         </group>
         {/* Protective stainless grille rings & crossbars above blades */}
-        <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.055, 0]} material={MAT_STAINLESS_DARK}>
+        <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.06, 0]} material={MAT_STAINLESS_DARK}>
           <torusGeometry args={[r * 0.34, 0.012, 6, 20]} />
         </mesh>
-        <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.055, 0]} material={MAT_STAINLESS_DARK}>
+        <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.06, 0]} material={MAT_STAINLESS_DARK}>
           <torusGeometry args={[r * 0.18, 0.012, 6, 16]} />
         </mesh>
-        <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_DARK} position={[0, 0.055, 0]} scale={[r * 1.0, 0.014, 0.016]} />
-        <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_DARK} position={[0, 0.055, 0]} scale={[0.016, 0.014, r * 1.0]} />
+        <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_DARK} position={[0, 0.06, 0]} scale={[r * 1.0, 0.014, 0.016]} />
+        <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_DARK} position={[0, 0.06, 0]} scale={[0.016, 0.014, r * 1.0]} />
       </group>
       {/* Infeed/outfeed belt stubs at y=0.9 */}
       <mesh geometry={GEO_UNIT_BOX} material={MAT_CONVEYOR_BELT} position={[0, 0.9, 0]} scale={[lx + 0.1, 0.025, 0.5]} />
-      <ControlPanel position={[-r * 0.95, 1.25, r * 0.55]} state={state} scale={0.9} />
+      <ControlPanel position={[-r * 0.98, 1.25, r * 0.65]} state={state} scale={0.9} />
     </group>
   );
 }
@@ -702,16 +862,90 @@ export function BlastFreezerMachine({ station, state, cutaway }: MachineModelPro
     <group>
       {/* Insulated base */}
       <mesh geometry={GEO_UNIT_BOX} material={MAT_INSULATED_BLUE} position={[0, 0.08, 0]} scale={[lx, 0.16, wz]} receiveShadow />
-      {/* Back wall & left insulated walls */}
+      {/* Back wall & left insulated modular walls with vertical cam-lock seams */}
       <mesh geometry={GEO_UNIT_BOX} material={MAT_INSULATED_WHITE} position={[0, hy / 2, -wz / 2 + 0.08]} scale={[lx, hy, 0.16]} castShadow />
       <mesh geometry={GEO_UNIT_BOX} material={MAT_INSULATED_WHITE} position={[-lx / 2 + 0.08, hy / 2, 0]} scale={[0.16, hy, wz]} castShadow />
+      {/* Corner stainless flashings */}
+      {([-1, 1] as const).map((sx) =>
+        ([-1, 1] as const).map((sz) => (
+          <mesh
+            key={`bf-corner-${sx}-${sz}`}
+            geometry={GEO_UNIT_BOX}
+            material={MAT_STAINLESS_DARK}
+            position={[sx * (lx / 2 - 0.01), hy / 2, sz * (wz / 2 - 0.01)]}
+            scale={[0.07, hy, 0.07]}
+          />
+        ))
+      )}
+      {/* Vertical cam-lock modular panel seams on left (-X) & back (-Z) walls */}
+      {[-1.0, 0, 1.0].map((s) => (
+        <group key={`bf-seam-${s}`}>
+          <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_DARK} position={[s, hy / 2, -wz / 2 - 0.008]} scale={[0.025, hy - 0.16, 0.018]} />
+          <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_DARK} position={[-lx / 2 - 0.008, hy / 2, s]} scale={[0.018, hy - 0.16, 0.025]} />
+        </group>
+      ))}
+      {/* External refrigeration manifold pipes with frost-coated valve stems along -X exterior wall */}
+      <group position={[-lx / 2 - 0.12, 0, -0.55]}>
+        {/* Vertical insulated suction & liquid refrigerant risers */}
+        <mesh geometry={GEO_UNIT_CYL} material={MAT_STAINLESS_BRIGHT} position={[0, hy * 0.56, -0.22]} scale={[0.085, hy * 0.72, 0.085]} />
+        <mesh geometry={GEO_UNIT_CYL} material={MAT_FROST} position={[0, hy * 0.56, 0.16]} scale={[0.1, hy * 0.72, 0.1]} />
+        {/* Horizontal manifold header bridge */}
+        <mesh geometry={GEO_UNIT_CYL_LOW} material={MAT_FROST} position={[0, 1.85, -0.03]} rotation={[Math.PI / 2, 0, 0]} scale={[0.075, 0.52, 0.075]} />
+        {/* Frost-coated valve stems & red expansion handwheels */}
+        {[-0.22, 0.16].map((vz) => (
+          <group key={`ref-v-${vz}`} position={[-0.08, 1.85, vz]}>
+            <mesh geometry={GEO_UNIT_CYL_LOW} material={MAT_FROST} rotation={[0, 0, Math.PI / 2]} scale={[0.045, 0.14, 0.045]} />
+            <mesh position={[-0.08, 0, 0]} rotation={[0, Math.PI / 2, 0]} material={MAT_SAFETY_RED}>
+              <torusGeometry args={[0.075, 0.014, 8, 14]} />
+            </mesh>
+          </group>
+        ))}
+        {/* Suction pressure gauge */}
+        <mesh geometry={GEO_UNIT_CYL} material={MAT_STAINLESS_BRIGHT} position={[-0.06, 2.25, -0.22]} rotation={[0, Math.PI / 2, 0]} scale={[0.13, 0.04, 0.13]} />
+        <mesh geometry={GEO_UNIT_CYL} material={MAT_PRESSURE_DIAL} position={[-0.082, 2.25, -0.22]} rotation={[0, Math.PI / 2, 0]} scale={[0.1, 0.01, 0.1]} />
+      </group>
       {!cutaway && (
         <>
           <mesh geometry={GEO_UNIT_BOX} material={MAT_INSULATED_WHITE} position={[lx / 2 - 0.08, hy / 2, 0]} scale={[0.16, hy, wz]} castShadow />
           <mesh geometry={GEO_UNIT_BOX} material={MAT_INSULATED_WHITE} position={[0, hy / 2, wz / 2 - 0.08]} scale={[lx, hy, 0.16]} castShadow />
           <mesh geometry={GEO_UNIT_BOX} material={MAT_INSULATED_BLUE} position={[0, hy - 0.08, 0]} scale={[lx, 0.16, wz]} castShadow />
-          {/* Cold storage strip door */}
-          <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_DARK} position={[0, 1.15, wz / 2 + 0.02]} scale={[1.2, 2.15, 0.08]} />
+          {/* Vertical cam-lock modular panel seams on front (+Z) & right (+X) walls */}
+          {[-1.2, 1.2].map((s) => (
+            <mesh key={`bf-fseam-${s}`} geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_DARK} position={[s, hy / 2, wz / 2 + 0.008]} scale={[0.025, hy - 0.16, 0.018]} />
+          ))}
+          {[-1.0, 0, 1.0].map((s) => (
+            <mesh key={`bf-rseam-${s}`} geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_DARK} position={[lx / 2 + 0.008, hy / 2, s]} scale={[0.018, hy - 0.16, 0.025]} />
+          ))}
+          {/* Heavy insulated freezer door with stainless lever handle & heated frost-free viewport */}
+          <group position={[0.15, 1.16, wz / 2 + 0.03]}>
+            {/* Outer stainless heated door frame */}
+            <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_DARK} scale={[1.34, 2.24, 0.06]} />
+            {/* Thick insulated door leaf */}
+            <mesh geometry={GEO_UNIT_BOX} material={MAT_INSULATED_WHITE} position={[0, 0, 0.04]} scale={[1.18, 2.08, 0.09]} castShadow />
+            {/* Lower stainless diamond kickplate */}
+            <mesh geometry={GEO_UNIT_BOX} material={MAT_DIAMOND_PLATE} position={[0, -0.74, 0.09]} scale={[1.14, 0.52, 0.016]} />
+            {/* Heavy chrome cam-rise hinges (left edge) */}
+            {[-0.68, 0, 0.68].map((hyOff) => (
+              <mesh key={hyOff} geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_BRIGHT} position={[-0.6, hyOff, 0.075]} scale={[0.12, 0.09, 0.05]} />
+            ))}
+            {/* Heavy stainless lever handle + latch block (right edge) */}
+            <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_DARK} position={[0.48, -0.05, 0.095]} scale={[0.08, 0.24, 0.045]} />
+            <mesh geometry={GEO_UNIT_CYL_LOW} material={MAT_STAINLESS_BRIGHT} position={[0.48, 0.04, 0.145]} scale={[0.028, 0.24, 0.028]} />
+            {/* Heated frost-free viewport window */}
+            <mesh geometry={GEO_UNIT_BOX} material={MAT_COOL_LED} position={[0, 0.44, 0.088]} scale={[0.56, 0.46, 0.02]} />
+            <mesh geometry={GEO_UNIT_BOX} material={MAT_CONTROL_PANEL} position={[0, 0.44, 0.096]} scale={[0.48, 0.38, 0.018]} />
+          </group>
+          {/* Twin rooftop evaporator fan cowls */}
+          {([-0.92, 0.92] as const).map((cx) => (
+            <group key={`cowl-${cx}`} position={[cx, hy + 0.18, -0.2]}>
+              <mesh geometry={GEO_UNIT_CYL} material={MAT_STAINLESS} scale={[0.92, 0.36, 0.92]} castShadow />
+              <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.18, 0]} material={MAT_STAINLESS_DARK}>
+                <torusGeometry args={[0.46, 0.032, 8, 22]} />
+              </mesh>
+              <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_DARK} position={[0, 0.19, 0]} scale={[0.88, 0.018, 0.02]} />
+              <mesh geometry={GEO_UNIT_BOX} material={MAT_STAINLESS_DARK} position={[0, 0.19, 0]} scale={[0.02, 0.018, 0.88]} />
+            </group>
+          ))}
         </>
       )}
       {/* Cool frost-blue interior mist glow volume */}

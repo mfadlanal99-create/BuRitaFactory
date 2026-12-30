@@ -34,14 +34,9 @@ const TAPE_ITEMS: TapeLegendItem[] = [
     swatchStyle: 'evac',
   },
   {
-    label: 'Kuning — Jalur Pejalan Kaki & Zebra Cross',
+    label: 'Kuning — Koridor Pejalan Kaki 2,5 m & Jalur Forklift Gudang',
     color: FLOOR_TAPE_HEX.yellow,
     swatchStyle: 'pedestrian',
-  },
-  {
-    label: 'Jembatan Penyeberangan Conveyor (K3)',
-    color: '#FACC15',
-    swatchStyle: 'crossover',
   },
   {
     label: 'Kuning-Hitam — Zona Bahaya Listrik / Panas / Dock',

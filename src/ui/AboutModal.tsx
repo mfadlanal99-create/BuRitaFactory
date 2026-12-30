@@ -85,7 +85,7 @@ export function AboutModal() {
               <ParamCard
                 label="Dimensi Bangunan"
                 value={`${FACTORY_DIMENSIONS.lengthX} × ${FACTORY_DIMENSIONS.totalDepthZ} m`}
-                sub={`Hall ${FACTORY_DIMENSIONS.hallDepthZ} m + Strip 8 m`}
+                sub={`Hall ${FACTORY_DIMENSIONS.hallDepthZ} m + Amenity 2 Lt (${FACTORY_DIMENSIONS.personnelDepthZ} m)`}
               />
               <ParamCard
                 label="Target Lini Roti"

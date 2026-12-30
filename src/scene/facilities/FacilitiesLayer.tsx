@@ -1,4 +1,3 @@
-import { CrossoverBridges } from './CrossoverBridges';
 import { DrainsAndPest } from './DrainsAndPest';
 import { ExteriorSite } from './ExteriorSite';
 import { HvacAndElectrical } from './HvacAndElectrical';
@@ -17,7 +16,6 @@ export function FacilitiesLayer() {
       <UtilitiesAndPipes />
       <HvacAndElectrical />
       <StorageRacks />
-      <CrossoverBridges />
     </group>
   );
 }

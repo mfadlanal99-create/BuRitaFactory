@@ -193,12 +193,30 @@ export function HygieneAndSafety() {
       const ry = item.rotationY;
       switch (item.kind) {
         case 'sink':
-          addBox(p, ry, 0, 0.45, 0, 0.56, 0.9, 0.46, '#CBD5E1');
-          addBox(p, ry, 0, 0.88, 0.03, 0.48, 0.08, 0.34, '#94A3B8');
-          addBox(p, ry, 0, 1.16, -0.2, 0.56, 0.52, 0.04, '#CBD5E1');
-          addCyl(p, ry, 0, 1.06, -0.1, 0.02, 0.28, '#E2E8F0');
-          addBox(p, ry, -0.16, 1.22, -0.16, 0.09, 0.16, 0.07, '#2563EB');
-          addBox(p, ry, 0.16, 1.22, -0.16, 0.09, 0.16, 0.07, '#10B981');
+          // Proper Food-Factory Dual-Station Wall-Mounted Stainless Steel Handwash Trough (1.25 m wide)
+          // 1. Deep stainless steel trough basin + front apron + under-sink drain shroud
+          addBox(p, ry, 0, 0.8, 0.04, 1.24, 0.24, 0.44, '#CBD5E1');
+          addBox(p, ry, 0, 0.91, 0.06, 1.12, 0.05, 0.32, '#64748B'); // Recessed trough bowl
+          addBox(p, ry, 0, 0.46, -0.02, 0.92, 0.44, 0.28, '#94A3B8'); // Stainless knee-panel shroud
+          // 2. Twin knee-operated stainless push paddles
+          addBox(p, ry, -0.3, 0.56, 0.14, 0.16, 0.22, 0.04, '#E2E8F0');
+          addBox(p, ry, 0.3, 0.56, 0.14, 0.16, 0.22, 0.04, '#E2E8F0');
+          // 3. Full-width brushed stainless wall splashback + GMP hygiene blue header bar
+          addBox(p, ry, 0, 1.36, -0.17, 1.26, 0.88, 0.04, '#E2E8F0');
+          addBox(p, ry, 0, 1.84, -0.16, 1.26, 0.14, 0.05, '#0284C7');
+          // 4. Twin chrome swan-neck sensor faucets + horizontal spouts + green IR sensor LEDs
+          for (const fx of [-0.32, 0.32]) {
+            addCyl(p, ry, fx, 1.08, -0.11, 0.018, 0.32, '#F8FAFC');
+            addCyl(p, ry, fx, 1.22, -0.03, 0.016, 0.16, '#F8FAFC', Math.PI / 2);
+            addBox(p, ry, fx, 1.02, -0.13, 0.05, 0.04, 0.04, '#10B981');
+          }
+          // 5. Wall-mounted Soap (Blue), Hand Sanitizer (Green) & Paper Towel Dispenser (White)
+          addBox(p, ry, -0.44, 1.48, -0.11, 0.13, 0.24, 0.1, '#2563EB');
+          addBox(p, ry, 0, 1.48, -0.11, 0.13, 0.24, 0.1, '#10B981');
+          addBox(p, ry, 0.42, 1.48, -0.1, 0.26, 0.32, 0.12, '#F8FAFC');
+          // 6. Covered stainless foot-pedal waste bin tucked neatly under right side
+          addCyl(p, ry, 0.44, 0.24, 0.04, 0.14, 0.46, '#CBD5E1');
+          addBox(p, ry, 0.44, 0.48, 0.04, 0.28, 0.04, 0.28, '#1E293B');
           break;
         case 'hand_dryer':
           addBox(p, ry, 0, 0, 0, 0.28, 0.36, 0.18, '#F8FAFC');

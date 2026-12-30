@@ -59,7 +59,7 @@ function CableTraysAndConduits({ cutaway }: { cutaway: boolean }) {
     const gList: THREE.Matrix4[] = [];
     const rdList: THREE.Matrix4[] = [];
 
-    const topY = cutaway ? 5.05 : FACTORY_DIMENSIONS.hallHeight;
+    const topY = cutaway ? 8.3 : FACTORY_DIMENSIONS.hallHeight;
     const pos = new THREE.Vector3();
     const scale = new THREE.Vector3();
     const railH = 0.095;
@@ -489,7 +489,7 @@ function AhuUnit({
   const shellD = sz + pad;
   const frameOpacity = cutaway ? 0.5 : 1;
   const bodyOpacity = cutaway ? 0.44 : 1;
-  const legH = Math.max(0.2, unit.position[1] - FACTORY_DIMENSIONS.personnelHeight);
+  const legH = Math.max(0.15, unit.position[1] - FACTORY_DIMENSIONS.hallHeight);
 
   return (
     <group name={`ahu-${unit.id}`} position={unit.position}>
@@ -712,7 +712,7 @@ function HvacDuctNetwork({ cutaway }: { cutaway: boolean }) {
     const fList: THREE.Matrix4[] = [];
     const rdList: THREE.Matrix4[] = [];
 
-    const topY = cutaway ? 5.82 : FACTORY_DIMENSIONS.hallHeight;
+    const topY = cutaway ? 8.4 : FACTORY_DIMENSIONS.hallHeight;
     const pos = new THREE.Vector3();
     const scale = new THREE.Vector3();
 

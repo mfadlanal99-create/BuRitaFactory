@@ -1,21 +1,21 @@
 import { memo, useCallback, useMemo } from 'react';
 import { Map as MapIcon } from 'lucide-react';
-import { STATE_COLORS } from '../config/constants';
+import { FACTORY_DIMENSIONS, STATE_COLORS } from '../config/constants';
 import { FIVE_S_CONFIG } from '../config/fiveS';
 import { ZONES } from '../config/layout';
 import { STATIONS } from '../config/stations';
 import { useBakeryStore } from '../store';
 import type { ZoneId } from '../types';
 
-const WORLD_W = 60;
-const WORLD_D = 44;
+const WORLD_W = FACTORY_DIMENSIONS.lengthX; // 84 m
+const WORLD_D = FACTORY_DIMENSIONS.totalDepthZ; // 60 m
 
 const AREA_ZONE_RECTS: Record<string, { x: number; z: number; w: number; d: number }> = {
-  'area-black': { x: 0.4, z: 0.4, w: 13.2, d: 35.2 },
-  'area-roti': { x: 14.3, z: 0.4, w: 21.4, d: 15.6 },
-  'area-bakpao': { x: 14.3, z: 16.4, w: 21.4, d: 19.2 },
-  'area-white': { x: 36.4, z: 0.4, w: 15.2, d: 35.2 },
-  'area-fg': { x: 52.3, z: 0.4, w: 7.3, d: 35.2 },
+  'area-black': { x: 0.4, z: 0.4, w: 17.2, d: 47.2 },
+  'area-roti': { x: 18.4, z: 0.4, w: 33.2, d: 18.4 },
+  'area-bakpao': { x: 18.4, z: 19.6, w: 33.2, d: 28.0 },
+  'area-white': { x: 52.4, z: 0.4, w: 17.2, d: 47.2 },
+  'area-fg': { x: 70.4, z: 0.4, w: 13.2, d: 47.2 },
 };
 
 const ZONE_FILL: Record<ZoneId, string> = {
@@ -29,7 +29,7 @@ const ZONE_FILL: Record<ZoneId, string> = {
   utilities: '#e2e8f0',
 };
 
-const STATIC_ZONES = ZONES.filter((z) => z.id !== 'utilities');
+const STATIC_ZONES = ZONES.filter((z) => z.id !== 'utilities' && z.id !== 'waste');
 
 const MinimapStaticLayer = memo(function MinimapStaticLayer() {
   return (
@@ -44,12 +44,12 @@ const MinimapStaticLayer = memo(function MinimapStaticLayer() {
           height={z.depth}
           fill={ZONE_FILL[z.id]}
           stroke="#94a3b8"
-          strokeWidth={0.25}
+          strokeWidth={0.3}
         />
       ))}
 
-      {/* Kill-step wall line X=36 */}
-      <line x1={36} y1={0} x2={36} y2={36} stroke="#b91c1c" strokeWidth={0.6} />
+      {/* Kill-step wall line X=52 */}
+      <line x1={FACTORY_DIMENSIONS.killStepX} y1={0} x2={FACTORY_DIMENSIONS.killStepX} y2={FACTORY_DIMENSIONS.hallDepthZ} stroke="#b91c1c" strokeWidth={0.75} />
     </>
   );
 });
@@ -119,7 +119,7 @@ export const Minimap = memo(function Minimap() {
       >
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
           <MapIcon size={11} color="#0f4c81" />
-          Peta 60×44 m
+          Peta {WORLD_W}×{WORLD_D} m
         </span>
         {lowAuditAreas.length > 0 && (
           <span style={{ color: '#c2410c', fontSize: 9.5 }}>

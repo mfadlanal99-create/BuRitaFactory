@@ -3,12 +3,13 @@
  * Ackermann steering model, and synchronized 60-FPS visual clock.
  *
  * Segregated International Campus Road Architecture (zero conflicts):
- * - Heavy Truck IN  (Lane 1): Z = 28.8 -> Tire-Wash -> 60T Weighbridge (X=-18.5, Z=10.5..20.5)
- * - Heavy Truck OUT (Lane 2): Z = 34.4 <- West Exit Return Lane (X=-13.0)
- * - Staff Vehicles  (Lane 3): Z = 43.4 -> South Staff Boulevard (Z=54.4) [ZERO TRUCKS]
- * - North Logistics 2-Lane Corridor (under pipe bridge clear span Z=-10.11..-3.89):
- *     Eastbound IN:  Z = -8.55
- *     Westbound OUT: Z = -5.45
+ * - Heavy Truck IN  (Lane 1): Z = 30.5 (24 m clear staging from West Gate X = -52)
+ *     -> Turn North onto 60T N-S Weighbridge Bay (X = -28.0, Z = 21 -> 10 -> -1)
+ * - Heavy Truck OUT (Lane 2): Z = 37.5 <- West Exit Return Lane (X = -18.5 / -20.5)
+ * - Staff Vehicles: Front South Campus (Z > 60) [ZERO TRUCKS]
+ * - North Logistics 2-Lane Corridor (Z = -12..-4):
+ *     Eastbound IN:  Z = -9.8
+ *     Westbound OUT: Z = -6.2
  *
  * Coordinate convention (Three.js right-handed):
  * - Truck origin is at the rear bumper center [x, y, z].
@@ -414,12 +415,12 @@ function evalTrapezoid(
   return out;
 }
 
-// --- Relocated 60-Ton Weighbridge Elevation Helper (X=-18.5, Z=10.5..20.5) ---
+// --- Masterplan v2 60-Ton North-South Weighbridge Elevation Helper (X = -28.0, Z = 1..19, ramps Z = 19..21 & -1..1) ---
 function weighbridgeHeightAt(px: number, pz: number): number {
-  if (px < -20.7 || px > -16.3) return 0;
-  if (pz >= 10.5 && pz <= 20.5) return 0.21;
-  if (pz > 20.5 && pz <= 22.5) return 0.21 * (1 - (pz - 20.5) / 2.0);
-  if (pz >= 8.5 && pz < 10.5) return 0.21 * ((pz - 8.5) / 2.0);
+  if (px < -30.0 || px > -26.0) return 0;
+  if (pz >= 1.0 && pz <= 19.0) return 0.24;
+  if (pz > 19.0 && pz <= 21.0) return 0.24 * ((21.0 - pz) / 2.0);
+  if (pz >= -1.0 && pz < 1.0) return 0.24 * ((pz - -1.0) / 2.0);
   return 0;
 }
 
@@ -467,9 +468,9 @@ function applyAxleToState(
 }
 
 /**
- * Independent boom gate clearance helpers:
- * - Entry Boom Gate: Lane 1 (Z = 28.8), X = -29.8
- * - Exit Boom Gate:  Lane 2 (Z = 34.4), X = -29.8
+ * Independent West Logistics Gate boom clearance helpers (X = -52):
+ * - Entry Boom Gate: Lane IN  (Z = 30.5), X = -52.0
+ * - Exit Boom Gate:  Lane OUT (Z = 37.5), X = -52.0
  */
 function computeLaneGateRatio(
   x: number,
@@ -483,107 +484,117 @@ function computeLaneGateRatio(
   const xRear = x + (cosY < 0 ? CAB_FRONT_OFFSET * cosY : 0);
   const minX = Math.min(xFront, xRear);
   const maxX = Math.max(xFront, xRear);
-  const openStart = -36.5;
-  const openEnd = -23.0;
+  const openStart = -59.5;
+  const openEnd = -45.5;
   if (maxX < openStart || minX > openEnd) return 0;
   const lead = clamp((maxX - openStart) / 3.8, 0, 1);
   const trail = clamp((openEnd - minX) / 4.2, 0, 1);
   return Math.min(lead, trail);
 }
 
-// --- Precompiled Segregated Routes (Rear-Axle Coordinates) ---
+// --- Precompiled Masterplan v2 Segregated Logistics Routes (Rear-Axle Coordinates) ---
 
-// RM Truck (T = 180 s)
+// RM Truck (T = 180 s): West Gate IN (Z=30.5) -> 24 m straight East -> N-S Weighbridge 60T (X=-28.0, Z=21..10..-1) -> Dock RM-1 (X=0, Z=10.0) -> West Gate OUT (Z=37.5)
 const RM_APPROACH_GATE = compileSmoothPath(
   [
-    [-41.5, 28.8],
-    [-38.0, 28.8],
+    [-64.0, 30.5],
+    [-58.0, 30.5],
   ],
   4.0
 );
 
 const RM_GATE_TO_WEIGH = compileSmoothPath(
   [
-    [-38.0, 28.8],
-    [-18.5, 28.8],
-    [-18.5, 18.0],
-  ],
-  6.0
-);
-
-const RM_WEIGH_TO_STAGING = compileSmoothPath(
-  [
-    [-18.5, 18.0],
-    [-18.5, 10.0],
-    [-12.5, 7.6],
-    [-12.5, 4.8],
-  ],
-  4.0
-);
-
-// Quarter-circle centered (-6.3, 4.8), R=6.2:
-// start (-12.5, 4.8) [polar = PI], sweep -PI/2 -> (-6.3, 11.0) [polar = PI/2], then straight to (-3.0, 11.0)
-const RM_ALLEY_DOCK_REVERSE = compileAlleyDockReverse(
-  [-6.3, 4.8],
-  6.2,
-  Math.PI,
-  -Math.PI / 2,
-  [-3.0, 11.0]
-);
-
-// Exit strictly via West Exit Return Lane (X = -13.0) -> Lane 2 (Z = 34.4)
-const RM_EXIT_TO_GATE = compileSmoothPath(
-  [
-    [-3.0, 11.0],
-    [-13.0, 11.0],
-    [-13.0, 34.4],
-    [-41.5, 34.4],
-  ],
-  5.2
-);
-
-// FG Cold-Chain Truck (T = 180 s)
-// Exit strictly via East Road -> North Westbound (Z = -5.45) -> West Exit Return (X = -13.0) -> Lane 2 (Z = 34.4)
-const FG_EXIT_TO_GATE = compileSmoothPath(
-  [
-    [63.0, 14.0],
-    [71.2, 14.0],
-    [71.2, -5.45],
-    [-13.0, -5.45],
-    [-13.0, 34.4],
-    [-41.5, 34.4],
+    [-58.0, 30.5],
+    [-28.0, 30.5],
+    [-28.0, 12.25],
   ],
   5.5
 );
 
-const FG_APPROACH_GATE = compileSmoothPath(
+// Descend North ramp (Z = 1..-1), loop cleanly East & South along RM Apron (X = -16.5) to Southbound staging (-16.5, 16.0)
+const RM_WEIGH_TO_STAGING = compileSmoothPath(
   [
-    [-41.5, 28.8],
-    [-38.0, 28.8],
+    [-28.0, 12.25],
+    [-28.0, -6.2],
+    [-16.5, -6.2],
+    [-16.5, 16.0],
   ],
-  4.0
+  5.0
 );
 
-// Enter via Lane 1 (Z = 28.8) -> Tire-Wash -> Weighbridge (X = -18.5) -> North Eastbound (Z = -8.55) -> East Road
-const FG_GATE_TO_STAGING = compileSmoothPath(
+// Quarter-circle centered (-10.5, 16.0), R=6.0:
+// start (-16.5, 16.0) [polar = PI, facing South], sweep +PI/2 -> (-10.5, 10.0) [polar = 3*PI/2, facing West], then straight East to (-3.0, 10.0)
+const RM_ALLEY_DOCK_REVERSE = compileAlleyDockReverse(
+  [-10.5, 16.0],
+  6.0,
+  Math.PI,
+  Math.PI / 2,
+  [-3.0, 10.0]
+);
+
+// Exit strictly via West Apron Spine (X = -18.5) -> West Logistics Gate OUT Lane (Z = 37.5)
+const RM_EXIT_TO_GATE = compileSmoothPath(
   [
-    [-38.0, 28.8],
-    [-18.5, 28.8],
-    [-18.5, -8.55],
-    [71.2, -8.55],
-    [71.2, 19.5],
+    [-3.0, 10.0],
+    [-18.5, 10.0],
+    [-18.5, 37.5],
+    [-64.0, 37.5],
   ],
   6.0
 );
 
-// Quarter-circle centered (65.7, 19.5), R=5.5:
-// start (71.2, 19.5) [polar = 0], sweep -PI/2 -> (65.7, 14.0) [polar = -PI/2], then straight to (63.0, 14.0)
+// FG Cold-Chain Truck (T = 180 s):
+// Exit strictly via East FG Apron (X=100.5) -> North Westbound (Z=-6.2) -> West Spine (X=-20.5) -> West Gate OUT (Z=37.5)
+const FG_EXIT_TO_GATE = compileSmoothPath(
+  [
+    [87.0, 7.5],
+    [100.5, 7.5],
+    [100.5, -6.2],
+    [-20.5, -6.2],
+    [-20.5, 37.5],
+    [-64.0, 37.5],
+  ],
+  6.5
+);
+
+const FG_APPROACH_GATE = compileSmoothPath(
+  [
+    [-64.0, 30.5],
+    [-58.0, 30.5],
+  ],
+  4.0
+);
+
+// Enter via West Gate IN (Z=30.5) -> 24 m straight East -> turn North onto N-S Weighbridge 60T (X=-28.0, Z=12.25)
+const FG_GATE_TO_WEIGH = compileSmoothPath(
+  [
+    [-58.0, 30.5],
+    [-28.0, 30.5],
+    [-28.0, 12.25],
+  ],
+  5.5
+);
+
+// Descend North ramp (Z = 1..-1) -> North Eastbound Service Road (Z=-9.8) -> East FG 32 m Apron (X=102.5)
+const FG_WEIGH_TO_STAGING = compileSmoothPath(
+  [
+    [-28.0, 12.25],
+    [-28.0, -9.8],
+    [102.5, -9.8],
+    [102.5, 13.5],
+  ],
+  6.5
+);
+
+// Quarter-circle centered (96.5, 13.5), R=6.0:
+// start (102.5, 13.5) [polar = 0], sweep -PI/2 -> (96.5, 7.5) [polar = -PI/2], then straight West to (87.0, 7.5)
 const FG_ALLEY_DOCK_REVERSE = compileAlleyDockReverse(
-  [65.7, 19.5],
-  5.5,
+  [96.5, 13.5],
+  6.0,
   0,
   -Math.PI / 2,
-  [63.0, 14.0]
+  [87.0, 7.5]
 );
 
 const RM_D1 = RM_APPROACH_GATE.totalLength;
@@ -593,7 +604,8 @@ const RM_D4 = RM_D3 - RM_ALLEY_DOCK_REVERSE.totalLength;
 
 const FG_D1 = FG_EXIT_TO_GATE.totalLength;
 const FG_D2 = FG_D1 + FG_APPROACH_GATE.totalLength;
-const FG_D3 = FG_D2 + FG_GATE_TO_STAGING.totalLength;
+const FG_D3 = FG_D2 + FG_GATE_TO_WEIGH.totalLength;
+const FG_D4 = FG_D3 + FG_WEIGH_TO_STAGING.totalLength;
 
 function createEmptyState(): TruckKinematicState {
   return {
@@ -662,7 +674,7 @@ export function evalRmTruckState(timeSec: number, out?: TruckKinematicState): Tr
     res.brakeOn = m.accelMps2 < -0.15;
     const entry = Math.max(
       t < 14 ? clamp(1 - (t - 12.5) / 1.5, 0, 1) : 0,
-      computeLaneGateRatio(res.x, res.z, res.rotY, 28.8)
+      computeLaneGateRatio(res.x, res.z, res.rotY, 30.5)
     );
     return finalizeGates(res, entry, 0);
   }
@@ -701,7 +713,7 @@ export function evalRmTruckState(timeSec: number, out?: TruckKinematicState): Tr
     res.phaseLabel = 'Bongkar Muat Palet RM';
     res.x = -0.55;
     res.y = 0;
-    res.z = 11.0;
+    res.z = 10.0;
     res.rotY = Math.PI;
     res.pitch = 0;
     res.roll = 0;
@@ -720,7 +732,7 @@ export function evalRmTruckState(timeSec: number, out?: TruckKinematicState): Tr
     const axle = sampleSmoothPath(RM_EXIT_TO_GATE, m.dist, AXLE_SCRATCH);
     applyAxleToState(axle, m.speedMps, m.accelMps2, false, RM_D4 + m.dist, res);
     res.brakeOn = m.accelMps2 < -0.15;
-    return finalizeGates(res, 0, computeLaneGateRatio(res.x, res.z, res.rotY, 34.4));
+    return finalizeGates(res, 0, computeLaneGateRatio(res.x, res.z, res.rotY, 37.5));
   }
   res.phaseLabel = 'Menunggu Truk RM Berikutnya';
   const axle = sampleSmoothPath(RM_EXIT_TO_GATE, RM_EXIT_TO_GATE.totalLength, AXLE_SCRATCH);
@@ -743,9 +755,9 @@ export function evalFgTruckState(timeSec: number, out?: TruckKinematicState): Tr
 
   if (t < 55) {
     res.phaseLabel = 'Muat Karton di Dock FG-1';
-    res.x = 60.55;
+    res.x = 84.55;
     res.y = 0;
-    res.z = 14.0;
+    res.z = 7.5;
     res.rotY = 0;
     res.pitch = 0;
     res.roll = 0;
@@ -764,7 +776,7 @@ export function evalFgTruckState(timeSec: number, out?: TruckKinematicState): Tr
     const axle = sampleSmoothPath(FG_EXIT_TO_GATE, m.dist, AXLE_SCRATCH);
     applyAxleToState(axle, m.speedMps, m.accelMps2, false, m.dist, res);
     res.brakeOn = m.accelMps2 < -0.15;
-    return finalizeGates(res, 0, computeLaneGateRatio(res.x, res.z, res.rotY, 34.4));
+    return finalizeGates(res, 0, computeLaneGateRatio(res.x, res.z, res.rotY, 37.5));
   }
   if (t < 110) {
     res.phaseLabel = 'Menunggu Truk Pengganti';
@@ -787,22 +799,37 @@ export function evalFgTruckState(timeSec: number, out?: TruckKinematicState): Tr
     res.brakeOn = true;
     return finalizeGates(res, clamp((t - 111.2) / 2.0, 0, 1), 0);
   }
-  if (t < 164) {
-    res.phaseLabel = 'Truk FG Masuk → Jalur Utara (IN)';
-    const m = evalTrapezoid(t - 115, 49, FG_GATE_TO_STAGING.totalLength, 0.14);
-    const axle = sampleSmoothPath(FG_GATE_TO_STAGING, m.dist, AXLE_SCRATCH);
+  if (t < 128) {
+    res.phaseLabel = 'Truk FG Masuk → Naik Timbangan 60 T';
+    const m = evalTrapezoid(t - 115, 13, FG_GATE_TO_WEIGH.totalLength, 0.2);
+    const axle = sampleSmoothPath(FG_GATE_TO_WEIGH, m.dist, AXLE_SCRATCH);
     applyAxleToState(axle, m.speedMps, m.accelMps2, false, FG_D2 + m.dist, res);
     res.brakeOn = m.accelMps2 < -0.15;
     const entry = Math.max(
       t < 119 ? clamp(1 - (t - 117.5) / 1.5, 0, 1) : 0,
-      computeLaneGateRatio(res.x, res.z, res.rotY, 28.8)
+      computeLaneGateRatio(res.x, res.z, res.rotY, 30.5)
     );
     return finalizeGates(res, entry, 0);
   }
+  if (t < 132) {
+    res.phaseLabel = 'Timbang Truk FG 60 Ton (Tara)';
+    const axle = sampleSmoothPath(FG_GATE_TO_WEIGH, FG_GATE_TO_WEIGH.totalLength, AXLE_SCRATCH);
+    applyAxleToState(axle, 0, 0, false, FG_D3, res);
+    res.brakeOn = true;
+    return finalizeGates(res, 0, 0);
+  }
+  if (t < 164) {
+    res.phaseLabel = 'Truk FG → Jalur Utara → Apron FG';
+    const m = evalTrapezoid(t - 132, 32, FG_WEIGH_TO_STAGING.totalLength, 0.14);
+    const axle = sampleSmoothPath(FG_WEIGH_TO_STAGING, m.dist, AXLE_SCRATCH);
+    applyAxleToState(axle, m.speedMps, m.accelMps2, false, FG_D3 + m.dist, res);
+    res.brakeOn = m.accelMps2 < -0.15;
+    return finalizeGates(res, 0, 0);
+  }
   if (t < 166.5) {
     res.phaseLabel = 'Persiapan Mundur Dock FG-1';
-    const axle = sampleSmoothPath(FG_GATE_TO_STAGING, FG_GATE_TO_STAGING.totalLength, AXLE_SCRATCH);
-    applyAxleToState(axle, 0, 0, true, FG_D3, res);
+    const axle = sampleSmoothPath(FG_WEIGH_TO_STAGING, FG_WEIGH_TO_STAGING.totalLength, AXLE_SCRATCH);
+    applyAxleToState(axle, 0, 0, true, FG_D4, res);
     res.brakeOn = true;
     res.turnSignal = 2;
     return finalizeGates(res, 0, 0);
@@ -810,7 +837,7 @@ export function evalFgTruckState(timeSec: number, out?: TruckKinematicState): Tr
   res.phaseLabel = 'Docking Mundur FG-1';
   const m = evalTrapezoid(t - 166.5, 13.5, FG_ALLEY_DOCK_REVERSE.totalLength, 0.24);
   const axle = sampleSmoothPath(FG_ALLEY_DOCK_REVERSE, m.dist, AXLE_SCRATCH);
-  applyAxleToState(axle, m.speedMps, m.accelMps2, true, FG_D3 - m.dist, res);
+  applyAxleToState(axle, m.speedMps, m.accelMps2, true, FG_D4 - m.dist, res);
   res.brakeOn = m.accelMps2 < -0.08;
   return finalizeGates(res, 0, 0);
 }

@@ -14,14 +14,14 @@ interface WalkPathDef {
 }
 
 const WORKER_WALK_PATHS: Record<string, WalkPathDef> = {
-  W1: { waypoints: [[15.4, 4.1], [16.5, 4.1]], pauseSec: 3.5, speedMps: 0.7 },
-  W6: { waypoints: [[28.7, 10.6], [33.5, 10.6]], pauseSec: 4.0, speedMps: 1.0 },
-  W8: { waypoints: [[42.6, 15.3], [46.3, 15.3], [49.4, 15.3]], pauseSec: 3.5, speedMps: 1.0 },
-  W9: { waypoints: [[54.4, 15.6], [57.2, 15.6]], pauseSec: 3.0, speedMps: 0.95 },
-  W15: { waypoints: [[54.4, 28.0], [57.2, 28.0]], pauseSec: 3.0, speedMps: 0.95 },
-  W18: { waypoints: [[2.4, 11.4], [2.4, 15.2], [4.0, 20.0], [4.0, 31.8]], pauseSec: 3.5, speedMps: 1.05 },
-  W19: { waypoints: [[48.3, 42.3], [34.0, 42.3], [21.6, 42.3]], pauseSec: 3.0, speedMps: 1.15 },
-  W20: { waypoints: [[12.0, 43.0], [21.6, 43.0], [41.9, 43.0]], pauseSec: 2.5, speedMps: 1.1 },
+  W1: { waypoints: [[19.2, 6.2], [20.6, 6.2]], pauseSec: 3.5, speedMps: 0.7 },
+  W6: { waypoints: [[42.6, 12.6], [47.5, 12.6]], pauseSec: 4.0, speedMps: 1.0 },
+  W8: { waypoints: [[56.5, 18.0], [60.4, 18.0], [64.3, 18.0]], pauseSec: 3.5, speedMps: 1.0 },
+  W9: { waypoints: [[73.6, 18.2], [79.0, 18.2]], pauseSec: 3.0, speedMps: 0.95 },
+  W15: { waypoints: [[72.4, 34.5], [74.0, 34.5]], pauseSec: 3.0, speedMps: 0.9 },
+  W18: { waypoints: [[4.0, 10.0], [4.0, 24.0], [4.0, 36.0]], pauseSec: 3.5, speedMps: 1.05 },
+  W19: { waypoints: [[16.0, 49.5], [42.0, 49.5], [68.0, 49.5]], pauseSec: 3.0, speedMps: 1.15 },
+  W20: { waypoints: [[74.0, 45.2], [81.0, 45.2]], pauseSec: 3.0, speedMps: 0.95 },
 };
 
 interface CompiledWorker {
