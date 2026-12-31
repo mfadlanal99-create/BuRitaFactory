@@ -44,6 +44,55 @@ function isOnAsphalt(x: number, z: number, margin = 0): boolean {
   return false;
 }
 
+/**
+ * All pedestrian walkways (Single Source of Truth for tree/planter clearance).
+ */
+const WALKWAY_ZONES: readonly { minX: number; maxX: number; minZ: number; maxZ: number }[] = [
+  // Main Front Promenade Sidewalk (X: -2.4..110, Z: 60..62.4)
+  { minX: -2.4, maxX: 110.0, minZ: 60.0, maxZ: 62.4 },
+  // West & East Main Gate Boulevard Sidewalks
+  { minX: 27.8, maxX: 29.8, minZ: 75.0, maxZ: 100.0 },
+  { minX: 54.1, maxX: 55.9, minZ: 75.0, maxZ: 100.0 },
+  // West & East Covered Staff Walkways (Moto -> West Entrance, Car -> East Entrance)
+  { minX: 10.6, maxX: 13.4, minZ: 62.2, maxZ: 75.8 },
+  { minX: 70.6, maxX: 73.4, minZ: 62.2, maxZ: 75.8 },
+  // Main Gate Turnstile Link
+  { minX: 28.8, maxX: 33.4, minZ: 98.0, maxZ: 99.6 },
+  // Boulevard -> Moto & Car Parking Walkway Links
+  { minX: 12.0, maxX: 29.8, minZ: 69.4, maxZ: 71.2 },
+  { minX: 54.0, maxX: 72.0, minZ: 69.4, maxZ: 71.2 },
+  // Motorcycle Parking -> AP-1 Assembly Point Pedestrian Walkway
+  { minX: -20.4, maxX: -12.0, minZ: 85.0, maxZ: 87.0 },
+  // Smoking Area Pedestrian Walkways (N-S & E-W)
+  { minX: 96.2, maxX: 98.2, minZ: 62.4, maxZ: 91.0 },
+  { minX: 98.2, maxX: 103.4, minZ: 89.0, maxZ: 91.0 },
+  // Operational Walkways: Utility/WTP Front, Crosswalk Spur, North Hall, West RM, West Amenity Link
+  { minX: 10.0, maxX: 117.0, minZ: -23.4, maxZ: -21.4 },
+  { minX: 46.8, maxX: 49.2, minZ: -21.4, maxZ: -12.6 },
+  { minX: 0.0, maxX: 84.0, minZ: -2.4, maxZ: -0.6 },
+  { minX: -42.5, maxX: 0.5, minZ: 46.4, maxZ: 48.6 },
+  { minX: -2.4, maxX: -0.2, minZ: 48.6, maxZ: 60.0 },
+  // East Musholah Staff Sidewalk, Musholah Front Link & East Perimeter Musholah -> WTP Walkway
+  { minX: 84.0, maxX: 117.0, minZ: 48.4, maxZ: 50.4 },
+  { minX: 94.0, maxX: 96.0, minZ: 50.4, maxZ: 60.0 },
+  { minX: 115.0, maxX: 117.0, minZ: -23.4, maxZ: 50.4 },
+];
+
+/** Returns true if point (x, z) falls inside any pedestrian walkway expanded by `margin` meters. */
+function isOnWalkway(x: number, z: number, margin = 0): boolean {
+  for (const w of WALKWAY_ZONES) {
+    if (
+      x >= w.minX - margin &&
+      x <= w.maxX + margin &&
+      z >= w.minZ - margin &&
+      z <= w.maxZ + margin
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /** Merge BufferGeometries into one clean non-indexed geometry (disposes inputs). */
 function mergeParts(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
   const normalized: THREE.BufferGeometry[] = [];
@@ -333,33 +382,34 @@ export function SiteLandscape() {
     ]) {
       pts.push([tx, tz, sc, (tx * 1.1 + tz) % 6.28]);
     }
-    // Keep trees strictly clear of AP-1 Assembly Point near Motorcycle Parking (-24, 86) & Smoking Area (106, 90)
+    // Keep trees strictly clear of asphalt, pedestrian walkways, AP-1 (-24, 86) & Smoking Area (106, 90)
     return pts.filter(
       ([x, z]) =>
         !isOnAsphalt(x, z, 1.5) &&
+        !isOnWalkway(x, z, 1.5) &&
         Math.hypot(x - -24.0, z - 86.0) > 6.5 &&
         Math.hypot(x - 106.0, z - 90.0) > 5.5
     );
   }, []);
 
-  // Ceremonial Royal Palms (Palem Raja) strictly on green lawn/planter zones (>= 1.5 m clear of all asphalt & parking)
+  // Ceremonial Royal Palms (Palem Raja) strictly on green lawn/planter zones (>= 1.5 m clear of all asphalt & walkways)
   const palmTrees = useMemo<[number, number, number, number][]>(() => {
     const candidates: [number, number, number, number][] = [
-      // Framing outer green flanks of Main Gate Boulevard frontage (south of parking lots Z = 96)
-      [27.0, 97.8, 1.08, 0.3],
-      [57.0, 97.8, 1.08, 1.1],
+      // Framing outer green flanks of Main Gate Boulevard frontage (south of parking lots Z = 96, clear of boulevard walkways)
+      [25.8, 97.8, 1.08, 0.3],
+      [58.0, 97.8, 1.08, 1.1],
       [20.5, 97.8, 1.02, 2.0],
       [63.5, 97.8, 1.02, 2.8],
-      // Outer green flanks of Moto & Car Parking lots
-      [-15.0, 86.0, 1.0, 0.5],
-      [99.0, 86.0, 1.0, 2.4],
-      // Framing Lobby & Bus Drop-Off green lawn (clear of Bus Drop-Off, Cross-Driveway & AP-1)
-      [21.5, 68.8, 1.02, 0.7],
-      [62.5, 68.8, 1.02, 1.8],
-      [16.0, 68.8, 0.98, 1.2],
-      [68.0, 68.8, 0.98, 3.1],
+      // Outer green flanks of Moto & Car Parking lots (strictly clear of Moto->AP-1 & Smoking Area walkways)
+      [-15.5, 80.5, 1.0, 0.5],
+      [100.5, 84.5, 1.0, 2.4],
+      // Framing Lobby & Bus Drop-Off green lawn (clear of Bus Drop-Off, Cross-Driveway, Boulevard Links & AP-1)
+      [21.5, 67.6, 1.02, 0.7],
+      [62.5, 67.6, 1.02, 1.8],
+      [16.0, 67.6, 0.98, 1.2],
+      [68.0, 67.6, 0.98, 3.1],
     ];
-    return candidates.filter(([x, z]) => !isOnAsphalt(x, z, 1.5));
+    return candidates.filter(([x, z]) => !isOnAsphalt(x, z, 1.5) && !isOnWalkway(x, z, 1.5));
   }, []);
 
   // Tall Architectural Campus Street Lights — ONLY along outer perimeter & open parking lots (ZERO poles piercing pedestrian canopies!)
@@ -384,15 +434,15 @@ export function SiteLandscape() {
       [36, -13.4, -Math.PI / 2],
       [64, -13.4, -Math.PI / 2],
       [94, -13.4, -Math.PI / 2],
-      // Outer West & East Perimeter Fence lighting (strictly outside truck aprons & walkways)
+      [112.5, -13.4, -Math.PI / 2],
+      // Outer West & East Perimeter Fence lighting (strictly clear of East perimeter Musholah->WTP canopy at Z=-23.4..50.4!)
       [-51.2, 4, 0],
       [-51.2, 20, 0],
       [-51.2, 56, 0],
       [-51.2, 82, 0],
-      [117.2, 6, Math.PI],
-      [117.2, 24, Math.PI],
-      [117.2, 42, Math.PI],
+      [117.2, 56, Math.PI],
       [117.2, 72, Math.PI],
+      [117.2, 88, Math.PI],
     ];
   }, []);
 
@@ -424,9 +474,13 @@ export function SiteLandscape() {
     // Flanking West RM Driver Lounge Zebra Crosswalk at X = -42.5
     pts.push([-43.8, 46.4]);
     pts.push([-41.2, 46.4]);
-    // East FG / Musholah Staff Sidewalk North edge bollards (Z = 48.4, separating from East FG Apron)
-    for (const bx of [85.0, 88.0, 91.0, 94.0]) {
+    // East FG / Musholah Staff Sidewalk North edge bollards (Z = 48.4, separating from East FG Apron all the way to East perimeter)
+    for (let bx = 85.0; bx <= 114.5; bx += 3.0) {
       pts.push([bx, 48.4]);
+    }
+    // East Perimeter Musholah -> WTP Walkway West edge bollards (X = 114.85, separating from East FG truck apron & North Service Road)
+    for (let bz = -13.0; bz <= 46.0; bz += 3.5) {
+      pts.push([114.85, bz]);
     }
     return pts;
   }, []);
@@ -992,16 +1046,15 @@ export function SiteLandscape() {
           <boxGeometry args={[54.8, 0.16, 0.14]} />
           <meshStandardMaterial color="#94A3B8" roughness={0.8} />
         </mesh>
-        {/* Extension linking Utility Sidewalk East end (X = 104) to AP-2 Assembly Point (X = 108, Z = -19) */}
+        {/* Extension linking Utility/WTP Sidewalk East end (X = 104) past AP-2 to East Perimeter Walkway (X = 115) */}
         {renderRaisedSidewalk({
           key: 'walk-utility-ap2-link',
           x0: 104,
-          x1: 109,
+          x1: 115,
           z0: -23.4,
           z1: -21.4,
           tactileAlongX: true,
           curbNorth: true,
-          curbEast: true,
         })}
         {/* North-South Sidewalk Spur connecting Maintenance Building front door to North Service Road Zebra Crosswalk */}
         {renderRaisedSidewalk({
@@ -1116,26 +1169,51 @@ export function SiteLandscape() {
           alongX: true,
         })}
 
-        {/* 4. East FG / Musholah Staff Sidewalk (Z = 48.4..50.4, X = 84..96) linking East Amenity & EXIT-07 to Musholah */}
+        {/* 4. East FG / Musholah Staff Sidewalk (Z = 48.4..50.4, X = 84..115) linking East Amenity, EXIT-07 & Musholah to East Perimeter Walkway */}
         {renderRaisedSidewalk({
           key: 'walk-east-musholah',
           x0: 84,
-          x1: 96,
+          x1: 115,
           z0: 48.4,
           z1: 50.4,
           tactileAlongX: true,
           curbNorth: true,
           curbSouth: true,
-          curbEast: true,
         })}
         {/* Continuous Guardrail along North edge of East FG / Musholah Sidewalk (separating from East FG Apron) */}
         {renderGuardrail({
           key: 'gr-east-musholah-north',
           x0: 84.3,
-          x1: 95.7,
+          x1: 114.9,
           z0: 48.46,
           z1: 48.46,
           alongX: true,
+        })}
+        {/* 5. East Perimeter Protected Walkway hugging inside East fence (X = 115..117, Z = -23.4..50.4) linking Musholah straight North to WTP Walkway */}
+        {renderRaisedSidewalk({
+          key: 'walk-east-perimeter-ns',
+          x0: 115,
+          x1: 117,
+          z0: -23.4,
+          z1: 50.4,
+          tactileAlongX: false,
+          curbNorth: true,
+          curbSouth: true,
+          curbEast: true,
+        })}
+        {/* West granite curb along East Perimeter Walkway between WTP & Musholah E-W junctions (Z = -21.4..48.4) */}
+        <mesh position={[114.93, 0.08, 13.5]}>
+          <boxGeometry args={[0.14, 0.16, 69.8]} />
+          <meshStandardMaterial color="#94A3B8" roughness={0.8} />
+        </mesh>
+        {/* Continuous Guardrail along West edge of East Perimeter Walkway (separating pedestrians from East FG truck lanes) */}
+        {renderGuardrail({
+          key: 'gr-east-perimeter-west',
+          x0: 115.06,
+          x1: 115.06,
+          z0: -21.0,
+          z1: 48.4,
+          alongX: false,
         })}
         {/* Connecting Sidewalk along West facade of Musholah Al-Barokah down to Main Front Promenade (Z = 50.4..60.0) */}
         {renderRaisedSidewalk({
@@ -1150,11 +1228,11 @@ export function SiteLandscape() {
         })}
 
         {/* ================= WEATHERPROOF RAIN CANOPIES FOR ALL OPERATIONAL OUTDOOR WALKWAYS ================= */}
-        {/* Canopy 1: Front of Utility, Maintenance, Workshop, Fire Pump & WTP (X = 10..108, Z = -23.4..-21.4) */}
+        {/* Canopy 1: Front of Utility, Maintenance, Workshop, Fire Pump, WTP & AP-2 to East Perimeter Corner (X = 10.2..116.8, Z = -23.4..-21.4) */}
         {renderPedestrianCanopy({
           key: 'canopy-utility-front',
           x0: 10.2,
-          x1: 108.4,
+          x1: 116.8,
           z0: -23.4,
           z1: -21.4,
           alongX: true,
@@ -1208,14 +1286,23 @@ export function SiteLandscape() {
           alongX: false,
           outerColumnSide: 'neg',
         })}
-        {/* Canopy 5: East FG / Musholah Protected Sidewalk (EXIT-07 -> Musholah) */}
+        {/* Canopy 5: East FG / Musholah Protected Sidewalk (EXIT-07 -> Musholah -> East Perimeter Corner) */}
         {renderPedestrianCanopy({
           key: 'canopy-east-musholah',
           x0: 84.2,
-          x1: 96.0,
+          x1: 116.8,
           z0: 48.4,
           z1: 50.4,
           alongX: true,
+        })}
+        {/* Canopy 5b: East Perimeter Protected Walkway (Musholah East Corner -> WTP NE Walkway, hugging inside East fence) */}
+        {renderPedestrianCanopy({
+          key: 'canopy-east-perimeter-ns',
+          x0: 115.0,
+          x1: 117.0,
+          z0: -21.4,
+          z1: 48.4,
+          alongX: false,
         })}
         {/* Canopy 6: Musholah West Frontage Covered Link down to Main Front Promenade */}
         {renderPedestrianCanopy({

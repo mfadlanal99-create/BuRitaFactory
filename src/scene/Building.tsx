@@ -865,12 +865,10 @@ function ExteriorArchitecture({
     [45.1, 59.8],
   ];
   const southPlinthSegs: [number, number][] = [
-    [0, 10.6],
-    [13.4, 26.3],
+    [0, 26.3],
     [28.3, 39.6],
     [44.4, 56.3],
-    [58.3, 70.6],
-    [73.4, 84.0],
+    [58.3, 84.0],
   ];
 
   const downspoutXsNorth = [2, 14, 26, 38, 51.8, 60.5, 74, 82];
@@ -1270,9 +1268,9 @@ function ExteriorArchitecture({
               <boxGeometry args={[0.28, 3.6, personnelDepthZ]} />
               <meshStandardMaterial color="#E2E8F0" roughness={0.48} metalness={0.12} />
             </mesh>
-            {/* 2nd-Story West & East Ribbon Windows */}
-            <mesh position={[-0.16, 5.1, hallDepthZ + personnelDepthZ / 2]}>
-              <boxGeometry args={[0.06, 1.5, 8.6]} />
+            {/* 2nd-Story West & East Ribbon Windows (Z = 49.4..56.4 — leaves solid South masonry panel at Z = 58.2 for Floor 2 Fire Escape Exit Doors!) */}
+            <mesh position={[-0.16, 5.1, 52.9]}>
+              <boxGeometry args={[0.06, 1.5, 7.0]} />
               <meshStandardMaterial
                 color="#0284C7"
                 transparent
@@ -1282,8 +1280,8 @@ function ExteriorArchitecture({
                 depthWrite={false}
               />
             </mesh>
-            <mesh position={[lengthX + 0.16, 5.1, hallDepthZ + personnelDepthZ / 2]}>
-              <boxGeometry args={[0.06, 1.5, 8.6]} />
+            <mesh position={[lengthX + 0.16, 5.1, 52.9]}>
+              <boxGeometry args={[0.06, 1.5, 7.0]} />
               <meshStandardMaterial
                 color="#0284C7"
                 transparent
@@ -1293,6 +1291,116 @@ function ExteriorArchitecture({
                 depthWrite={false}
               />
             </mesh>
+
+            {/* ================= K3 EXTERIOR FIRE ESCAPE STAIRCASES FROM FLOOR 2 (NFPA 101 / Permen PU 26/2008) ================= */}
+            {/* Dual independent galvanized steel fire-escape stairs at West (X=0, clearing over West canopy) & East (X=84) ends */}
+            {[
+              { id: 'west', wallX: 0, dir: -1, stairCenterX: -3.3, bridgeLen: 2.6 },
+              { id: 'east', wallX: lengthX, dir: 1, stairCenterX: lengthX + 0.9, bridgeLen: 0 },
+            ].map((esc) => {
+              const stepCount = 16;
+              const landingY = H.amenityFloor2Y; // 3.4 m
+              const landingZ = 58.2;
+              const runStartZ = 57.2;
+              const runLenZ = 5.8;
+              return (
+                <group key={`f2-fire-escape-${esc.id}`}>
+                  {/* Fire-rated green emergency exit door on Floor 2 end wall + stainless panic bar + glowing EXIT sign */}
+                  <mesh position={[esc.wallX + esc.dir * 0.16, landingY + 1.1, landingZ]}>
+                    <boxGeometry args={[0.08, 2.2, 1.18]} />
+                    <meshStandardMaterial color="#15803D" roughness={0.42} />
+                  </mesh>
+                  <mesh position={[esc.wallX + esc.dir * 0.22, landingY + 1.02, landingZ]}>
+                    <boxGeometry args={[0.04, 0.08, 0.84]} />
+                    <meshStandardMaterial color="#E2E8F0" metalness={0.85} roughness={0.22} />
+                  </mesh>
+                  <mesh position={[esc.wallX + esc.dir * 0.22, landingY + 2.42, landingZ]}>
+                    <boxGeometry args={[0.06, 0.24, 0.68]} />
+                    <meshStandardMaterial color="#16A34A" emissive="#22C55E" emissiveIntensity={1.2} />
+                  </mesh>
+                  {/* West bridge catwalk clearing over the 2.85 m West pedestrian canopy */}
+                  {esc.bridgeLen > 0 && (
+                    <group>
+                      <mesh position={[esc.wallX - esc.bridgeLen / 2, landingY - 0.06, landingZ]}>
+                        <boxGeometry args={[esc.bridgeLen + 0.3, 0.12, 1.4]} />
+                        <meshStandardMaterial color="#64748B" metalness={0.65} roughness={0.42} />
+                      </mesh>
+                      {/* Bridge safety yellow handrails (North & South) */}
+                      {[-0.66, 0.66].map((rz, rzi) => (
+                        <mesh key={rzi} position={[esc.wallX - esc.bridgeLen / 2, landingY + 1.04, landingZ + rz]}>
+                          <boxGeometry args={[esc.bridgeLen + 0.3, 0.05, 0.05]} />
+                          <meshStandardMaterial color="#FACC15" roughness={0.38} />
+                        </mesh>
+                      ))}
+                    </group>
+                  )}
+                  {/* Upper Steel Landing Platform (Y = 3.4 m) + Support Columns */}
+                  <mesh position={[esc.stairCenterX, landingY - 0.06, landingZ]}>
+                    <boxGeometry args={[1.45, 0.12, 1.85]} />
+                    <meshStandardMaterial color="#64748B" metalness={0.68} roughness={0.4} />
+                  </mesh>
+                  {/* Upper landing safety yellow guardrails (outer side & South end) */}
+                  <mesh position={[esc.stairCenterX + esc.dir * 0.7, landingY + 1.04, landingZ]}>
+                    <boxGeometry args={[0.05, 0.05, 1.85]} />
+                    <meshStandardMaterial color="#FACC15" roughness={0.38} />
+                  </mesh>
+                  <mesh position={[esc.stairCenterX, landingY + 1.04, landingZ + 0.9]}>
+                    <boxGeometry args={[1.45, 0.05, 0.05]} />
+                    <meshStandardMaterial color="#FACC15" roughness={0.38} />
+                  </mesh>
+                  {/* 4 Galvanized Steel Support Columns down to concrete footing */}
+                  {[-0.66, 0.66].map((cx, ci) =>
+                    [-0.85, 0.85].map((cz, czi) => (
+                      <mesh key={`col-${ci}-${czi}`} position={[esc.stairCenterX + cx, landingY / 2, landingZ + cz]}>
+                        <boxGeometry args={[0.1, landingY, 0.1]} />
+                        <meshStandardMaterial color="#475569" metalness={0.72} roughness={0.35} />
+                      </mesh>
+                    ))
+                  )}
+                  {/* Twin Steel Stringer Beams descending Northward from Z=57.2 (Y=3.4) to Z=51.4 (Y=0) */}
+                  {[-0.66, 0.66].map((sx, si) => (
+                    <group key={`str-${si}`} position={[esc.stairCenterX + sx, 0, 0]}>
+                      <mesh
+                        position={[0, landingY / 2, runStartZ - runLenZ / 2]}
+                        rotation={[-Math.atan2(landingY, runLenZ), 0, 0]}
+                      >
+                        <boxGeometry args={[0.08, 0.24, Math.hypot(landingY, runLenZ)]} />
+                        <meshStandardMaterial color="#475569" metalness={0.72} roughness={0.35} />
+                      </mesh>
+                      {/* Sloped K3 Safety Yellow Top Handrail */}
+                      <mesh
+                        position={[0, landingY / 2 + 1.05, runStartZ - runLenZ / 2]}
+                        rotation={[-Math.atan2(landingY, runLenZ), 0, 0]}
+                      >
+                        <boxGeometry args={[0.05, 0.05, Math.hypot(landingY, runLenZ)]} />
+                        <meshStandardMaterial color="#FACC15" roughness={0.38} />
+                      </mesh>
+                    </group>
+                  ))}
+                  {/* 16 Anti-Slip Galvanized Grating Treads */}
+                  {Array.from({ length: stepCount }).map((_, ti) => {
+                    const frac = (ti + 0.5) / stepCount;
+                    const sy = landingY * (1 - frac);
+                    const sz = runStartZ - runLenZ * frac;
+                    return (
+                      <mesh key={`step-${ti}`} position={[esc.stairCenterX, sy, sz]}>
+                        <boxGeometry args={[1.28, 0.045, 0.34]} />
+                        <meshStandardMaterial color="#94A3B8" metalness={0.7} roughness={0.45} />
+                      </mesh>
+                    );
+                  })}
+                  {/* Concrete Bottom Discharge Pad with High-Contrast Green/Yellow Safety Border */}
+                  <mesh position={[esc.stairCenterX, 0.04, runStartZ - runLenZ - 0.7]}>
+                    <boxGeometry args={[1.7, 0.08, 1.5]} />
+                    <meshStandardMaterial color="#CBD5E1" roughness={0.8} />
+                  </mesh>
+                  <mesh position={[esc.stairCenterX, 0.085, runStartZ - runLenZ - 0.7]}>
+                    <boxGeometry args={[1.5, 0.01, 1.3]} />
+                    <meshStandardMaterial color="#15803D" roughness={0.6} />
+                  </mesh>
+                </group>
+              );
+            })}
 
             {/* South 2nd-Story Spandrel Backing Band (Y = 3.2..4.1 & Y = 5.9..6.8) */}
             <mesh position={[17.5, 3.65, totalDepthZ]}>

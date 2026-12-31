@@ -839,22 +839,65 @@ function OfficeAparUnit({ position }: { position: [number, number, number] }) {
     <group position={position}>
       {/* Red cylinder body */}
       <mesh position={[0, 0.34, 0]}>
-        <cylinderGeometry args={[0.082, 0.082, 0.56, 12]} />
+        <cylinderGeometry args={[0.082, 0.082, 0.56, 8]} />
         <meshStandardMaterial color="#DC2626" roughness={0.32} metalness={0.25} />
       </mesh>
       {/* Valve head + pressure gauge + nozzle */}
       <mesh position={[0, 0.65, 0]}>
-        <cylinderGeometry args={[0.03, 0.045, 0.08, 10]} />
+        <cylinderGeometry args={[0.03, 0.045, 0.08, 8]} />
         <meshStandardMaterial color="#1E293B" metalness={0.7} roughness={0.3} />
       </mesh>
       <mesh position={[0.07, 0.54, 0.04]} rotation={[0, 0, -0.35]}>
-        <cylinderGeometry args={[0.012, 0.018, 0.24, 8]} />
+        <cylinderGeometry args={[0.012, 0.018, 0.24, 6]} />
         <meshStandardMaterial color="#0F172A" roughness={0.6} />
       </mesh>
       {/* Red APAR wall sign above */}
       <mesh position={[0, 1.35, -0.06]}>
         <boxGeometry args={[0.24, 0.28, 0.015]} />
         <meshStandardMaterial color="#DC2626" roughness={0.4} />
+      </mesh>
+    </group>
+  );
+}
+
+/** K3 Indoor Hydrant Box (SNI 03-1745) + Manual Call Point Fire Alarm Break Glass */
+function IndoorHydrantBox({ position, rotationY = 0 }: { position: [number, number, number]; rotationY?: number }) {
+  return (
+    <group position={position} rotation={[0, rotationY, 0]}>
+      {/* Red steel cabinet body */}
+      <mesh position={[0, 1.15, 0.1]}>
+        <boxGeometry args={[0.72, 1.15, 0.22]} />
+        <meshStandardMaterial color="#DC2626" roughness={0.32} metalness={0.25} />
+      </mesh>
+      {/* Inspection glass window revealing white hose reel inside */}
+      <mesh position={[0, 1.25, 0.215]}>
+        <boxGeometry args={[0.52, 0.62, 0.012]} />
+        <meshStandardMaterial color="#E0F2FE" transparent opacity={0.45} roughness={0.12} />
+      </mesh>
+      <mesh position={[0, 1.25, 0.18]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.2, 0.2, 0.06, 10]} />
+        <meshStandardMaterial color="#F8FAFC" roughness={0.45} />
+      </mesh>
+      {/* Manual Call Point (Break Glass Fire Alarm) & Red Strobe Bell above cabinet */}
+      <mesh position={[0.46, 1.4, 0.05]}>
+        <boxGeometry args={[0.12, 0.12, 0.06]} />
+        <meshStandardMaterial color="#EF4444" emissive="#EF4444" emissiveIntensity={0.6} />
+      </mesh>
+      <mesh position={[0, 1.92, 0.06]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.08, 0.08, 0.06, 10]} />
+        <meshStandardMaterial color="#DC2626" metalness={0.5} roughness={0.3} />
+      </mesh>
+    </group>
+  );
+}
+
+/** Illuminated K3 Green EXIT Emergency Sign (NFPA 101) */
+function EmergencyExitSign({ position, rotationY = 0 }: { position: [number, number, number]; rotationY?: number }) {
+  return (
+    <group position={position} rotation={[0, rotationY, 0]}>
+      <mesh>
+        <boxGeometry args={[0.46, 0.2, 0.05]} />
+        <meshStandardMaterial color="#15803D" emissive="#22C55E" emissiveIntensity={1.1} />
       </mesh>
     </group>
   );
@@ -1613,11 +1656,26 @@ export function AmenityFloor2() {
         </mesh>
       </group>
 
-      {/* Open-Space Indoor Planters & K3 APAR */}
+      {/* Open-Space Indoor Planters & Full K3 Fire Safety Coverage (5 APARs <=15m, 2 Indoor Hydrant Boxes, 3 Illuminated EXIT Signs) */}
       <IndoorOfficePlanter position={[25.1, 0.04, 54.0]} />
       <IndoorOfficePlanter position={[45.4, 0.04, 54.2]} />
       <IndoorOfficePlanter position={[57.1, 0.04, 54.2]} />
+
+      {/* 5 APARs across 84 m Floor 2 (Permenaker 04/1980 <= 15 m spacing) */}
+      <OfficeAparUnit position={[1.2, 0.04, 57.1]} />
+      <OfficeAparUnit position={[24.5, 0.04, 57.4]} />
       <OfficeAparUnit position={[49.5, 0.04, 51.05]} />
+      <OfficeAparUnit position={[58.3, 0.04, 50.6]} />
+      <OfficeAparUnit position={[73.2, 0.04, 56.5]} />
+
+      {/* 2 Indoor Hydrant Boxes + Manual Call Point Fire Alarms (SNI 03-1745) */}
+      <IndoorHydrantBox position={[24.5, 0.04, 48.25]} rotationY={0} />
+      <IndoorHydrantBox position={[66.85, 0.04, 55.2]} rotationY={-Math.PI / 2} />
+
+      {/* 3 Illuminated K3 Green EXIT Signs (West Fire Escape, Grand Staircase, East Fire Escape) */}
+      <EmergencyExitSign position={[0.24, 2.52, 58.2]} rotationY={Math.PI / 2} />
+      <EmergencyExitSign position={[48.1, 2.65, 51.2]} rotationY={0} />
+      <EmergencyExitSign position={[83.76, 2.52, 58.2]} rotationY={-Math.PI / 2} />
 
       {/* ================= 4. PANTRY & COFFEE BAR MODERN (X: 58..67, Z: 48..60) ================= */}
       {/* North Kitchenette Counter: Oak lower cabinets + Quartz Countertop + Undermount Sink + Gooseneck Faucet + Espresso Machine + Microwave */}

@@ -108,6 +108,7 @@ const EYEWASHES: HygieneFixtureDef[] = [
   { id: 'ew-02', kind: 'eyewash', label: 'Eyewash Washroom White', position: [69.4, 0, 40.5], rotationY: -Math.PI / 2, zone: 'white' },
   { id: 'ew-03', kind: 'eyewash', label: 'Eyewash Cuci Krat FG', position: [70.6, 0, 45.0], rotationY: Math.PI / 2, zone: 'fg' },
   { id: 'ew-04', kind: 'eyewash', label: 'Eyewash Gudang Kimia / TPS B3', position: [4.0, 0, -24.5], rotationY: 0, zone: 'utilities' },
+  { id: 'ew-05', kind: 'eyewash', label: 'Eyewash & Safety Shower WTP/WWTP', position: [78.0, 0, -22.0], rotationY: 0, zone: 'utilities' },
   { id: 'ew-qc', kind: 'eyewash', label: 'Eyewash QC Lab', position: [68.8, 0, 52.0], rotationY: Math.PI / 2, zone: 'personnel' },
 ];
 
@@ -127,16 +128,24 @@ const FIRE_EXTINGUISHERS: SafetyItemDef[] = [
   { id: 'apar-12', code: 'APAR-12 (ABC 6kg)', kind: 'apar', position: [34.4, 0, 58.2], rotationY: Math.PI / 2, area: 'Lobby & Amenity Tengah' },
   { id: 'apar-13', code: 'APAR-13 (ABC 6kg)', kind: 'apar', position: [12.0, 0, 57.4], rotationY: 0, area: 'Koridor Pakaian Luar Barat' },
   { id: 'apar-14', code: 'APAR-14 (ABC 6kg)', kind: 'apar', position: [72.0, 0, 57.4], rotationY: 0, area: 'Koridor Pakaian Luar Timur' },
+  { id: 'apar-15', code: 'APAR-15 (ABC 6kg)', kind: 'apar', position: [38.5, 0, 16.5], rotationY: 0, area: 'Area Make-Up & Proofer Tengah' },
+  { id: 'apar-16', code: 'APAR-16 (ABC 6kg)', kind: 'apar', position: [56.5, 0, 46.8], rotationY: Math.PI, area: 'Gudang Kemasan & Karton' },
+  { id: 'apar-17', code: 'APAR-17 (ABC 9kg)', kind: 'apar', position: [63.0, 0, -23.6], rotationY: 0, area: 'Workshop Maintenance & Las' },
+  { id: 'apar-18', code: 'APAR-18 (ABC 6kg)', kind: 'apar', position: [34.5, 0, 102.0], rotationY: 0, area: 'Pos Sekuriti Gerbang Utama' },
+  { id: 'apar-19', code: 'APAR-19 (ABC 6kg)', kind: 'apar', position: [-50.0, 0, 26.0], rotationY: Math.PI / 2, area: 'Pos Sekuriti Gerbang Logistik' },
 ];
 
-// Hydrant Pillars around perimeter spaced <= 35 m (Permen PU 26/2008)
+// Hydrant Pillars around perimeter & utility yard spaced <= 35 m — strictly clear of all pedestrian walkways!
 const HYDRANTS: SafetyItemDef[] = [
   { id: 'hyd-01', code: 'HYD-01', kind: 'hydrant', position: [-0.8, 0, 18.0], rotationY: Math.PI / 2, area: 'Apron Barat RM' },
-  { id: 'hyd-02', code: 'HYD-02', kind: 'hydrant', position: [15.0, 0, -0.8], rotationY: Math.PI, area: 'Utara Barat' },
-  { id: 'hyd-03', code: 'HYD-03', kind: 'hydrant', position: [58.0, 0, -0.8], rotationY: Math.PI, area: 'Utara Timur' },
+  { id: 'hyd-02', code: 'HYD-02', kind: 'hydrant', position: [15.0, 0, -3.2], rotationY: Math.PI, area: 'Utara Barat (Tepi Jalan Damkar)' },
+  { id: 'hyd-03', code: 'HYD-03', kind: 'hydrant', position: [58.0, 0, -3.2], rotationY: Math.PI, area: 'Utara Timur (Tepi Jalan Damkar)' },
   { id: 'hyd-04', code: 'HYD-04', kind: 'hydrant', position: [84.8, 0, 20.0], rotationY: -Math.PI / 2, area: 'Apron Timur FG' },
-  { id: 'hyd-05', code: 'HYD-05', kind: 'hydrant', position: [22.0, 0, 61.8], rotationY: 0, area: 'Depan Barat' },
-  { id: 'hyd-06', code: 'HYD-06', kind: 'hydrant', position: [64.0, 0, 61.8], rotationY: 0, area: 'Depan Timur' },
+  { id: 'hyd-05', code: 'HYD-05', kind: 'hydrant', position: [22.0, 0, 64.2], rotationY: 0, area: 'Depan Barat (Tepi Jalan Damkar)' },
+  { id: 'hyd-06', code: 'HYD-06', kind: 'hydrant', position: [64.0, 0, 64.2], rotationY: 0, area: 'Depan Timur (Tepi Jalan Damkar)' },
+  { id: 'hyd-07', code: 'HYD-07', kind: 'hydrant', position: [8.0, 0, -20.2], rotationY: 0, area: 'Yard Kimia & TPS B3 (Luar Pedestrian)' },
+  { id: 'hyd-08', code: 'HYD-08', kind: 'hydrant', position: [42.0, 0, -20.2], rotationY: 0, area: 'Gedung Utilitas — Boiler (Luar Pedestrian)' },
+  { id: 'hyd-09', code: 'HYD-09', kind: 'hydrant', position: [95.5, 0, 51.8], rotationY: -Math.PI / 2, area: 'Tepi Taman Musholah / Selatan Walkway FG' },
 ];
 
 // Emergency Exit Doors (max travel distance <= 45 m from every floor point!)
@@ -148,10 +157,6 @@ const EMERGENCY_DOORS: SafetyItemDef[] = [
   { id: 'ed-05', code: 'EXIT-05', kind: 'emergency_door', position: [79.25, 0, 0.3], rotationY: 0, area: 'Utara FG' },
   { id: 'ed-06', code: 'EXIT-06', kind: 'emergency_door', position: [0.3, 0, 45.25], rotationY: Math.PI / 2, area: 'Barat RM' },
   { id: 'ed-07', code: 'EXIT-07', kind: 'emergency_door', position: [83.7, 0, 2.25], rotationY: -Math.PI / 2, area: 'Timur FG' },
-  { id: 'ed-08', code: 'EXIT-08', kind: 'emergency_door', position: [12.0, 0, 59.7], rotationY: Math.PI, area: 'Selatan Barat' },
-  { id: 'ed-09', code: 'EXIT-09', kind: 'emergency_door', position: [27.3, 0, 59.7], rotationY: Math.PI, area: 'Selatan Tengah-Barat' },
-  { id: 'ed-10', code: 'EXIT-10', kind: 'emergency_door', position: [57.3, 0, 59.7], rotationY: Math.PI, area: 'Selatan Tengah-Timur' },
-  { id: 'ed-11', code: 'EXIT-11', kind: 'emergency_door', position: [72.0, 0, 59.7], rotationY: Math.PI, area: 'Selatan Timur' },
 ];
 
 const FIRST_AID_KITS: SafetyItemDef[] = [

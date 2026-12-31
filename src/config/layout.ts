@@ -566,11 +566,9 @@ export const WALLS: WallSegmentDef[] = [
     thickness: T,
     kind: 'exterior',
     openings: [
-      { id: 'op-staff-main-w', offset: 10.8, width: 2.4, height: 2.3, doorType: 'emergency_exit', label: 'Pintu Karyawan Barat / EXIT-08' },
-      { id: 'op-exit-s2', offset: 26.5, width: 1.6, height: 2.2, doorType: 'emergency_exit', label: 'Pintu Darurat Selatan (EXIT-09)' },
+      { id: 'op-exit-s2', offset: 26.5, width: 1.6, height: 2.2, doorType: 'swing_self_close', label: 'Pintu Masuk Loker Pria' },
       { id: 'op-lobby-main', offset: 39.8, width: 4.4, height: 2.6, doorType: 'open', label: 'Pintu Utama Lobby & Resepsionis' },
-      { id: 'op-exit-s3', offset: 56.5, width: 1.6, height: 2.2, doorType: 'emergency_exit', label: 'Pintu Darurat Selatan Timur (EXIT-10)' },
-      { id: 'op-staff-main-e', offset: 70.8, width: 2.4, height: 2.3, doorType: 'emergency_exit', label: 'Pintu Karyawan Timur / EXIT-11' },
+      { id: 'op-exit-s3', offset: 56.5, width: 1.6, height: 2.2, doorType: 'swing_self_close', label: 'Pintu Masuk Loker Wanita' },
     ],
   },
 
@@ -617,22 +615,19 @@ export const WALLS: WallSegmentDef[] = [
     thickness: 0.16,
     kind: 'partition',
     openings: [
-      { id: 'op-u-hl-black', offset: 8.2, width: 1.6, height: 2.2, doorType: 'open', label: 'Akses HL-Black' },
-      { id: 'op-u-loker-m', offset: 14.0, width: 1.6, height: 2.2, doorType: 'open', label: 'Keluar Loker Pria (Berseragam)' },
+      { id: 'op-u-loker-m', offset: 8.2, width: 1.6, height: 2.2, doorType: 'open', label: 'Keluar Loker Pria (Berseragam)' },
       { id: 'op-u-laundry', offset: 30.2, width: 1.6, height: 2.2, doorType: 'open', label: 'Akses Produksi dari Galeri Sertifikat' },
       { id: 'op-u-lobby-staff', offset: 41.2, width: 1.8, height: 2.2, doorType: 'open', label: 'Akses Koridor Milestone di Belakang Resepsionis' },
-      { id: 'op-u-loker-w', offset: 53.0, width: 1.6, height: 2.2, doorType: 'open', label: 'Keluar Loker Wanita (Berseragam)' },
-      { id: 'op-u-hl-white', offset: 55.3, width: 1.6, height: 2.2, doorType: 'open', label: 'Akses HL-White High Care' },
-      { id: 'op-u-qc', offset: 70.2, width: 1.4, height: 2.2, doorType: 'open', label: 'Akses QC Lab' },
-      { id: 'op-u-hl-fg', offset: 74.2, width: 1.6, height: 2.2, doorType: 'open', label: 'Akses HL-FG Dispatch' },
+      { id: 'op-u-loker-w', offset: 55.3, width: 1.6, height: 2.2, doorType: 'open', label: 'Keluar Loker Wanita (Berseragam)' },
+      { id: 'op-u-qc', offset: 72.0, width: 1.6, height: 2.2, doorType: 'open', label: 'Pintu Akses QC & Mikro' },
     ],
   },
 
-  // Amenity Floor 1 Room Dividers (Z = 51..57 / 60)
+  // Amenity Floor 1 Room Dividers (Z = 51..57)
   { id: 'wall-pers-div1', x1: 20, z1: 51, x2: 20, z2: 57, height: H_AMEN_1, thickness: 0.16, kind: 'partition' },
   { id: 'wall-pers-div2', x1: 28, z1: 51, x2: 28, z2: 57, height: H_AMEN_1, thickness: 0.16, kind: 'partition' },
-  { id: 'wall-pers-div3', x1: 34, z1: 51, x2: 34, z2: 60, height: H_AMEN_1, thickness: 0.18, kind: 'glass_partition' },
-  { id: 'wall-pers-div4', x1: 50, z1: 51, x2: 50, z2: 60, height: H_AMEN_1, thickness: 0.18, kind: 'glass_partition' },
+  { id: 'wall-pers-div3', x1: 34, z1: 51, x2: 34, z2: 57, height: H_AMEN_1, thickness: 0.18, kind: 'glass_partition' },
+  { id: 'wall-pers-div4', x1: 50, z1: 51, x2: 50, z2: 57, height: H_AMEN_1, thickness: 0.18, kind: 'glass_partition' },
   { id: 'wall-pers-div5', x1: 68, z1: 51, x2: 68, z2: 57, height: H_AMEN_1, thickness: 0.16, kind: 'partition' },
 ];
 

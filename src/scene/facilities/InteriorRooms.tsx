@@ -43,6 +43,52 @@ function LockerAndToiletWing({
         <boxGeometry args={[width - 8.0, 0.46, 0.45]} />
         <meshStandardMaterial color="#D97706" roughness={0.55} />
       </mesh>
+      {/* Full-height solid partition wall separating Locker zone from Toilet zone, with framed restroom entrance door */}
+      <group position={[toiletStart - 0.12, 0, 0]}>
+        {/* North wall segment (Z = 51.0..54.5) */}
+        <mesh position={[0, 1.57, 52.75]}>
+          <boxGeometry args={[0.14, 3.14, 3.5]} />
+          <meshStandardMaterial color="#F1F5F9" roughness={0.48} />
+        </mesh>
+        {/* Overhead door header (Z = 54.5..55.7, Y = 2.18..3.14) */}
+        <mesh position={[0, 2.66, 55.1]}>
+          <boxGeometry args={[0.14, 0.96, 1.2]} />
+          <meshStandardMaterial color="#F1F5F9" roughness={0.48} />
+        </mesh>
+        {/* South wall segment (Z = 55.7..57.0) */}
+        <mesh position={[0, 1.57, 56.35]}>
+          <boxGeometry args={[0.14, 3.14, 1.3]} />
+          <meshStandardMaterial color="#F1F5F9" roughness={0.48} />
+        </mesh>
+        {/* Door frame jambs & header */}
+        <mesh position={[0, 1.09, 54.52]}>
+          <boxGeometry args={[0.18, 2.18, 0.06]} />
+          <meshStandardMaterial color="#334155" metalness={0.4} roughness={0.4} />
+        </mesh>
+        <mesh position={[0, 1.09, 55.68]}>
+          <boxGeometry args={[0.18, 2.18, 0.06]} />
+          <meshStandardMaterial color="#334155" metalness={0.4} roughness={0.4} />
+        </mesh>
+        <mesh position={[0, 2.18, 55.1]}>
+          <boxGeometry args={[0.18, 0.06, 1.22]} />
+          <meshStandardMaterial color="#334155" metalness={0.4} roughness={0.4} />
+        </mesh>
+        {/* Framed laminated restroom door (slightly ajar into toilet) + handle + badge */}
+        <group position={[0.02, 0, 54.56]} rotation={[0, -0.32, 0]}>
+          <mesh position={[0, 1.08, 0.54]}>
+            <boxGeometry args={[0.045, 2.14, 1.08]} />
+            <meshStandardMaterial color="#E2E8F0" roughness={0.4} />
+          </mesh>
+          <mesh position={[-0.03, 1.52, 0.54]}>
+            <boxGeometry args={[0.012, 0.22, 0.22]} />
+            <meshStandardMaterial color={accentColor} roughness={0.35} />
+          </mesh>
+          <mesh position={[-0.035, 1.02, 0.94]}>
+            <boxGeometry args={[0.05, 0.028, 0.12]} />
+            <meshStandardMaterial color="#94A3B8" metalness={0.85} roughness={0.22} />
+          </mesh>
+        </group>
+      </group>
       {/* Toilet Cubicles (never opening directly into production!) */}
       {[0, 1, 2].map((i) => (
         <group key={`wc-${i}`} position={[toiletStart + 1.0 + i * 1.65, 0, 52.3]}>
